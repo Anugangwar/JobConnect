@@ -1,12 +1,34 @@
+
 const User = require("../models/User");
-const fs = require("fs/promises");
 const path = require("path");
 const crypto = require("crypto");
 
-const uploadDirectory = path.join(
-    __dirname,
-    "../uploads/company-logos"
-);
+const {
+    getSupabase,
+    getBucketName
+} = require("../config/supabase");
+
+const LOGO_FOLDER = "company-logos";
+const SIGNED_URL_EXPIRY = 60;
+
+const allowedContentTypes = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp"
+};
+
+// Check whether a stored path belongs to this user's logo folder
+const isUserCompanyLogoPath = (filename, userId) => {
+    return (
+        typeof filename === "string" &&
+        filename.startsWith(`${LOGO_FOLDER}/${userId}/`) &&
+        Object.keys(allowedContentTypes).some(extension =>
+            filename.endsWith(extension)
+        )
+    );
+};
+
 
 // Display company profile
 const showCompanyProfile = async (req, res, next) => {
@@ -79,6 +101,7 @@ const updateCompanyProfile = async (req, res, next) => {
     }
 };
 
+
 // Upload or replace company logo
 const uploadCompanyLogo = async (req, res, next) => {
     let newFilePath;
@@ -103,7 +126,7 @@ const uploadCompanyLogo = async (req, res, next) => {
             return res.redirect("/login");
         }
 
-        // Basic image signature checks
+        // Validate actual image signature
         const buffer = req.file.buffer;
 
         const isPng = buffer.subarray(0, 8).equals(
@@ -132,21 +155,53 @@ const uploadCompanyLogo = async (req, res, next) => {
             });
         }
 
-        await fs.mkdir(uploadDirectory, { recursive: true });
-
         const extension = path.extname(req.file.originalname).toLowerCase();
+        const contentType = allowedContentTypes[extension];
 
+        // Ensure extension and actual file type agree
+        if (
+            !contentType ||
+            (extension === ".png" && !isPng) ||
+            ((extension === ".jpg" || extension === ".jpeg") && !isJpeg) ||
+            (extension === ".webp" && !isWebp)
+        ) {
+            return res.status(400).render("auth/accountStatus", {
+                pageTitle: "Invalid Logo",
+                icon: "🖼️",
+                heading: "Invalid Image File",
+                message: "The file extension does not match the image format.",
+                description: "Your company logo was not uploaded.",
+                instruction: "Choose a valid PNG, JPG, JPEG or WebP image.",
+                actionUrl: "/recruiter/company-profile",
+                actionLabel: "Back to Company Profile"
+            });
+        }
+
+        const supabase = getSupabase();
+        const bucketName = getBucketName();
+
+        // Generate a unique storage path
         const filename =
-            `${user._id}-${Date.now()}-${crypto.randomBytes(8).toString("hex")}${extension}`;
+            `${LOGO_FOLDER}/${user._id}/${crypto.randomUUID()}${extension}`;
 
-        newFilePath = path.join(uploadDirectory, filename);
+        newFilePath = filename;
 
-        await fs.writeFile(newFilePath, buffer, {
-            flag: "wx"
-        });
+        // Upload logo to private Supabase bucket
+        const { error: uploadError } = await supabase
+            .storage
+            .from(bucketName)
+            .upload(filename, buffer, {
+                contentType,
+                upsert: false
+            });
+
+        if (uploadError) {
+            throw uploadError;
+        }
 
         const oldFilename = user.company?.logo?.filename;
 
+        // Update MongoDB after successful upload
         user.company.logo = {
             filename,
             originalName: path.basename(req.file.originalname)
@@ -154,21 +209,37 @@ const uploadCompanyLogo = async (req, res, next) => {
 
         await user.save();
 
-        if (oldFilename) {
-            await fs.unlink(
-                path.join(uploadDirectory, path.basename(oldFilename))
-            ).catch(error => {
-                if (error.code !== "ENOENT") {
-                    console.error("Old company logo cleanup failed:", error);
-                }
-            });
+        // Delete old Supabase logo only after successful database update
+        if (isUserCompanyLogoPath(oldFilename, user._id.toString())) {
+            const { error: deleteError } = await supabase
+                .storage
+                .from(bucketName)
+                .remove([oldFilename]);
+
+            if (deleteError) {
+                console.error("Old company logo cleanup failed:", deleteError);
+            }
         }
 
         res.redirect("/recruiter/company-profile");
 
     } catch (error) {
+        // Clean up newly uploaded object if the operation fails
         if (newFilePath) {
-            await fs.unlink(newFilePath).catch(() => {});
+            try {
+                const supabase = getSupabase();
+
+                await supabase
+                    .storage
+                    .from(getBucketName())
+                    .remove([newFilePath]);
+
+            } catch (cleanupError) {
+                console.error(
+                    "New company logo cleanup failed:",
+                    cleanupError
+                );
+            }
         }
 
         next(error);
@@ -187,6 +258,7 @@ const deleteCompanyLogo = async (req, res, next) => {
 
         const oldFilename = user.company?.logo?.filename;
 
+        // Clear MongoDB first
         user.company.logo = {
             filename: "",
             originalName: ""
@@ -194,14 +266,18 @@ const deleteCompanyLogo = async (req, res, next) => {
 
         await user.save();
 
-        if (oldFilename) {
-            await fs.unlink(
-                path.join(uploadDirectory, path.basename(oldFilename))
-            ).catch(error => {
-                if (error.code !== "ENOENT") {
-                    console.error("Company logo cleanup failed:", error);
-                }
-            });
+        // Delete only a path belonging to this user's Supabase folder
+        if (isUserCompanyLogoPath(oldFilename, user._id.toString())) {
+            const supabase = getSupabase();
+
+            const { error: deleteError } = await supabase
+                .storage
+                .from(getBucketName())
+                .remove([oldFilename]);
+
+            if (deleteError) {
+                console.error("Company logo cleanup failed:", deleteError);
+            }
         }
 
         res.redirect("/recruiter/company-profile");
@@ -210,6 +286,7 @@ const deleteCompanyLogo = async (req, res, next) => {
         next(error);
     }
 };
+
 
 // View company logo
 const viewCompanyLogo = async (req, res, next) => {
@@ -220,34 +297,36 @@ const viewCompanyLogo = async (req, res, next) => {
             return res.status(404).send("Company logo not found.");
         }
 
-        const filename = path.basename(user.company.logo.filename);
-        const filePath = path.join(uploadDirectory, filename);
+        const filename = user.company.logo.filename;
+
+        // Verify ownership and file extension
+        if (!isUserCompanyLogoPath(filename, user._id.toString())) {
+            return res.status(400).send("Invalid logo format.");
+        }
 
         const extension = path.extname(filename).toLowerCase();
-
-        const contentTypes = {
-            ".png": "image/png",
-            ".jpg": "image/jpeg",
-            ".jpeg": "image/jpeg",
-            ".webp": "image/webp"
-        };
-
-        const contentType = contentTypes[extension];
+        const contentType = allowedContentTypes[extension];
 
         if (!contentType) {
             return res.status(400).send("Invalid logo format.");
         }
 
+        const supabase = getSupabase();
+
+        // Generate a short-lived URL for the private image
+        const { data, error } = await supabase
+            .storage
+            .from(getBucketName())
+            .createSignedUrl(filename, SIGNED_URL_EXPIRY);
+
+        if (error || !data?.signedUrl) {
+            throw error || new Error("Could not generate company logo URL.");
+        }
+
         res.setHeader("Content-Type", contentType);
         res.setHeader("Content-Disposition", "inline");
 
-        res.sendFile(filename, {
-            root: uploadDirectory
-        }, error => {
-            if (error && !res.headersSent) {
-                next(error);
-            }
-        });
+        return res.redirect(data.signedUrl);
 
     } catch (error) {
         next(error);

@@ -1,13 +1,25 @@
 
 const User = require("../models/User");
-const fs = require("fs/promises");
-const path = require("path");
 const crypto = require("crypto");
+const path = require("path");
 
-const uploadDirectory = path.join(
-    __dirname,
-    "../uploads/resumes"
-);
+const {
+    getSupabase,
+    getBucketName
+} = require("../config/supabase");
+
+const RESUME_FOLDER = "resumes";
+const SIGNED_URL_EXPIRY = 60;
+
+// Check whether a stored path belongs to this user's resume folder
+const isUserResumePath = (filename, userId) => {
+    return (
+        typeof filename === "string" &&
+        filename.startsWith(`${RESUME_FOLDER}/${userId}/`) &&
+        filename.endsWith(".pdf")
+    );
+};
+
 
 // Upload or replace resume
 const uploadResume = async (req, res, next) => {
@@ -28,7 +40,10 @@ const uploadResume = async (req, res, next) => {
         }
 
         // Basic PDF signature validation
-        if (!req.file.buffer.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+        if (
+            !req.file.buffer ||
+            !req.file.buffer.subarray(0, 5).equals(Buffer.from("%PDF-"))
+        ) {
             return res.status(400).render("auth/accountStatus", {
                 pageTitle: "Invalid Resume",
                 icon: "📄",
@@ -56,21 +71,31 @@ const uploadResume = async (req, res, next) => {
             });
         }
 
-        await fs.mkdir(uploadDirectory, { recursive: true });
+        const supabase = getSupabase();
+        const bucketName = getBucketName();
 
+        // Generate a unique and unpredictable storage path
         const filename =
-            `${user._id}-${Date.now()}-${crypto.randomBytes(8).toString("hex")}.pdf`;
+            `${RESUME_FOLDER}/${user._id}/${crypto.randomUUID()}.pdf`;
 
-        newFilePath = path.join(uploadDirectory, filename);
+        newFilePath = filename;
 
-        // Save the new file first
-        await fs.writeFile(newFilePath, req.file.buffer, {
-            flag: "wx"
-        });
+        // Upload the new resume to Supabase
+        const { error: uploadError } = await supabase
+            .storage
+            .from(bucketName)
+            .upload(filename, req.file.buffer, {
+                contentType: "application/pdf",
+                upsert: false
+            });
+
+        if (uploadError) {
+            throw uploadError;
+        }
 
         const oldFilename = user.resume?.filename;
 
-        // Update MongoDB
+        // Update MongoDB only after successful upload
         user.resume = {
             filename,
             originalName: path.basename(req.file.originalname),
@@ -79,23 +104,37 @@ const uploadResume = async (req, res, next) => {
 
         await user.save();
 
-        // Remove old file only after successful database update
-        if (oldFilename) {
-            await fs.unlink(
-                path.join(uploadDirectory, path.basename(oldFilename))
-            ).catch(error => {
-                if (error.code !== "ENOENT") {
-                    console.error("Old resume cleanup failed:", error);
-                }
-            });
+        // Delete old Supabase file after successful database update
+        if (isUserResumePath(oldFilename, user._id.toString())) {
+            const { error: deleteError } = await supabase
+                .storage
+                .from(bucketName)
+                .remove([oldFilename]);
+
+            if (deleteError) {
+                console.error("Old resume cleanup failed:", deleteError);
+            }
         }
 
         res.redirect("/jobseeker/profile");
 
     } catch (error) {
-        // Remove newly saved file if the operation fails
+        // Remove newly uploaded file if database update or another step fails
         if (newFilePath) {
-            await fs.unlink(newFilePath).catch(() => {});
+            try {
+                const supabase = getSupabase();
+
+                await supabase
+                    .storage
+                    .from(getBucketName())
+                    .remove([newFilePath]);
+
+            } catch (cleanupError) {
+                console.error(
+                    "New resume cleanup failed:",
+                    cleanupError
+                );
+            }
         }
 
         next(error);
@@ -123,6 +162,7 @@ const deleteResume = async (req, res, next) => {
 
         const oldFilename = user.resume?.filename;
 
+        // Clear MongoDB first
         user.resume = {
             filename: "",
             originalName: "",
@@ -131,14 +171,18 @@ const deleteResume = async (req, res, next) => {
 
         await user.save();
 
-        if (oldFilename) {
-            await fs.unlink(
-                path.join(uploadDirectory, path.basename(oldFilename))
-            ).catch(error => {
-                if (error.code !== "ENOENT") {
-                    console.error("Resume deletion cleanup failed:", error);
-                }
-            });
+        // Delete only paths belonging to this user's Supabase folder
+        if (isUserResumePath(oldFilename, user._id.toString())) {
+            const supabase = getSupabase();
+
+            const { error: deleteError } = await supabase
+                .storage
+                .from(getBucketName())
+                .remove([oldFilename]);
+
+            if (deleteError) {
+                console.error("Resume deletion cleanup failed:", deleteError);
+            }
         }
 
         res.redirect("/jobseeker/profile");
@@ -167,9 +211,10 @@ const viewResume = async (req, res, next) => {
             });
         }
 
-        const filename = path.basename(user.resume.filename);
+        const filename = user.resume.filename;
 
-        if (!filename.endsWith(".pdf")) {
+        // Ensure the stored path belongs to the logged-in user
+        if (!isUserResumePath(filename, user._id.toString())) {
             return res.status(400).render("auth/accountStatus", {
                 pageTitle: "Invalid Resume",
                 icon: "📄",
@@ -182,34 +227,21 @@ const viewResume = async (req, res, next) => {
             });
         }
 
-        await fs.access(path.join(uploadDirectory, filename));
+        const supabase = getSupabase();
 
-        res.sendFile(filename, {
-            root: uploadDirectory,
-            headers: {
-                "Content-Type": "application/pdf",
-                "Content-Disposition": 'inline; filename="resume.pdf"'
-            }
-        }, (error) => {
-            if (error) {
-                next(error);
-            }
-        });
+        // Generate a short-lived signed URL for the private file
+        const { data, error } = await supabase
+            .storage
+            .from(getBucketName())
+            .createSignedUrl(filename, SIGNED_URL_EXPIRY);
 
-    } catch (error) {
-        if (error.code === "ENOENT") {
-            return res.status(404).render("auth/accountStatus", {
-                pageTitle: "Resume Not Found",
-                icon: "📄",
-                heading: "Resume File Not Found",
-                message: "Your resume file could not be found.",
-                description: "Please upload your resume again.",
-                instruction: "Visit your profile to upload a new PDF.",
-                actionUrl: "/jobseeker/profile",
-                actionLabel: "Go to Profile"
-            });
+        if (error || !data?.signedUrl) {
+            throw error || new Error("Could not generate resume access URL.");
         }
 
+        res.redirect(data.signedUrl);
+
+    } catch (error) {
         next(error);
     }
 };

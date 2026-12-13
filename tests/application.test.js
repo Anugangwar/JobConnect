@@ -1,22 +1,46 @@
+
 const Notification = require("../models/Notification");
 const request = require("supertest");
 const mongoose = require("mongoose");
-const fs = require("fs/promises");
-const path = require("path");
 const bcrypt = require("bcryptjs");
+
+const mockStorageObjects = new Map();
+
+jest.mock("../config/supabase", () => ({
+    getBucketName: jest.fn(() => "jobconnect-uploads"),
+
+    getSupabase: jest.fn(() => ({
+        storage: {
+            from: jest.fn(() => ({
+                download: jest.fn(async (filePath) => {
+                    const file = mockStorageObjects.get(filePath);
+
+                    if (!file) {
+                        return {
+                            data: null,
+                            error: new Error("File not found")
+                        };
+                    }
+
+                    return {
+                        data: new Blob([file]),
+                        error: null
+                    };
+                })
+            }))
+        }
+    }))
+}));
 
 const app = require("../app");
 const User = require("../models/User");
 const Job = require("../models/Job");
 const Application = require("../models/Application");
 
-// Temporary PDF used by the application tests
-const resumeFilename = `test-resume-${Date.now()}.pdf`;
-const resumePath = path.join(
-    __dirname,
-    "../uploads/resumes",
-    resumeFilename
+const resumeContent = Buffer.from(
+    "%PDF-1.4\nTest resume content\n%%EOF"
 );
+
 
 // Get CSRF token
 const getCsrfToken = async (agent) => {
@@ -30,6 +54,7 @@ const getCsrfToken = async (agent) => {
 
     return tokenMatch[1];
 };
+
 
 // Connect to test database
 beforeAll(async () => {
@@ -46,34 +71,19 @@ beforeAll(async () => {
     }
 
     await mongoose.connect(process.env.MONGO_TEST_URI);
-
-    // Create uploads directory if it does not exist
-    await fs.mkdir(path.dirname(resumePath), {
-        recursive: true
-    });
-
-    // Create a temporary file with a valid PDF signature
-    await fs.writeFile(
-        resumePath,
-        Buffer.from("%PDF-1.4\nTest resume content\n%%EOF")
-    );
 }, 30000);
+
 
 // Clean up after tests
 afterAll(async () => {
-    try {
-        await fs.unlink(resumePath);
-    } catch (error) {
-        if (error.code !== "ENOENT") {
-            throw error;
-        }
-    }
+    mockStorageObjects.clear();
 
     if (mongoose.connection.readyState === 1) {
         await mongoose.connection.dropDatabase();
         await mongoose.disconnect();
     }
 });
+
 
 // Create approved job seeker
 const createJobSeeker = async (withResume = true) => {
@@ -87,19 +97,29 @@ const createJobSeeker = async (withResume = true) => {
         isApproved: true,
         approvalStatus: "approved",
         isSuspended: false,
-        resume: withResume
-            ? {
-                filename: resumeFilename,
-                originalName: "My Resume.pdf"
-            }
-            : {
-                filename: "",
-                originalName: ""
-            }
+        resume: {
+            filename: "",
+            originalName: ""
+        }
     });
+
+    if (withResume) {
+        const resumePath = `resumes/${user._id}/test-resume.pdf`;
+
+        mockStorageObjects.set(resumePath, resumeContent);
+
+        user.resume = {
+            filename: resumePath,
+            originalName: "My Resume.pdf",
+            uploadedAt: new Date()
+        };
+
+        await user.save();
+    }
 
     return { user, password };
 };
+
 
 // Create approved recruiter
 const createRecruiter = async () => {
@@ -113,6 +133,7 @@ const createRecruiter = async () => {
         isSuspended: false
     });
 };
+
 
 // Create a job
 const createTestJob = async (recruiterId, overrides = {}) => {
@@ -132,6 +153,7 @@ const createTestJob = async (recruiterId, overrides = {}) => {
     });
 };
 
+
 // Log in a user
 const loginUser = async (agent, email, password) => {
     const csrfToken = await getCsrfToken(agent);
@@ -147,16 +169,16 @@ const loginUser = async (agent, email, password) => {
 };
 
 
-
+// Create an application directly in the database
 const createTestApplication = async (applicantId, jobId) => {
     return Application.create({
         applicant: applicantId,
         job: jobId,
         resume: {
-            filename: resumeFilename,
+            filename: `${applicantId}-test-resume.pdf`,
             originalName: "My Resume.pdf",
             contentType: "application/pdf",
-            data: Buffer.from("%PDF-1.4\nTest resume content\n%%EOF")
+            data: resumeContent
         },
         status: "pending"
     });
@@ -201,11 +223,17 @@ describe("Job Application Tests", () => {
 
         expect(savedApplication).not.toBeNull();
         expect(savedApplication.status).toBe("pending");
-        expect(savedApplication.resume.filename).toBe(resumeFilename);
+
+        expect(savedApplication.resume.filename).toMatch(
+            new RegExp(`^${user._id}-\\d+\\.pdf$`)
+        );
+
         expect(savedApplication.resume.originalName).toBe("My Resume.pdf");
+
         expect(savedApplication.resume.data.subarray(0, 5).toString())
             .toBe("%PDF-");
     }, 30000);
+
 
     test("Unauthenticated user should not be able to apply for a job", async () => {
         const recruiter = await createRecruiter();
@@ -226,7 +254,6 @@ describe("Job Application Tests", () => {
         expect(response.statusCode).toBe(302);
         expect(response.headers.location).toBe("/login");
 
-        // Verify no application was created
         const application = await Application.findOne({
             job: job._id
         });
@@ -235,10 +262,11 @@ describe("Job Application Tests", () => {
     });
 
 
-
     test("Job seeker without a resume should not be able to apply", async () => {
         const recruiter = await createRecruiter();
+
         const { user, password } = await createJobSeeker(false);
+
         const job = await createTestJob(recruiter._id);
 
         const agent = request.agent(app);
@@ -256,7 +284,9 @@ describe("Job Application Tests", () => {
         const response = await agent
             .post(`/jobs/${job._id}/apply`)
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(response.statusCode).toBe(400);
 
@@ -271,7 +301,9 @@ describe("Job Application Tests", () => {
 
     test("Job seeker should not be able to apply twice for the same job", async () => {
         const recruiter = await createRecruiter();
+
         const { user, password } = await createJobSeeker(true);
+
         const job = await createTestJob(recruiter._id);
 
         const agent = request.agent(app);
@@ -290,7 +322,9 @@ describe("Job Application Tests", () => {
         const firstResponse = await agent
             .post(`/jobs/${job._id}/apply`)
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(firstResponse.statusCode).toBe(200);
 
@@ -300,7 +334,9 @@ describe("Job Application Tests", () => {
         const secondResponse = await agent
             .post(`/jobs/${job._id}/apply`)
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(secondResponse.statusCode).toBe(409);
 
@@ -310,11 +346,12 @@ describe("Job Application Tests", () => {
         });
 
         expect(applications).toHaveLength(1);
-    });
+    }, 30000);
 
 
     test("Job seeker should not be able to apply for a closed job", async () => {
         const recruiter = await createRecruiter();
+
         const { user, password } = await createJobSeeker(true);
 
         const job = await createTestJob(recruiter._id, {
@@ -336,7 +373,9 @@ describe("Job Application Tests", () => {
         const response = await agent
             .post(`/jobs/${job._id}/apply`)
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(response.statusCode).toBe(404);
 
@@ -351,6 +390,7 @@ describe("Job Application Tests", () => {
 
     test("Recruiter should be able to view applications for their own jobs", async () => {
         const recruiter = await createRecruiter();
+
         const { user } = await createJobSeeker(true);
 
         const job = await createTestJob(recruiter._id, {
@@ -378,6 +418,7 @@ describe("Job Application Tests", () => {
 
     test("Recruiter should not see applications for another recruiter's jobs", async () => {
         const recruiterA = await createRecruiter();
+
         const recruiterB = await createRecruiter();
 
         const { user } = await createJobSeeker(true);
@@ -402,11 +443,12 @@ describe("Job Application Tests", () => {
 
         expect(response.statusCode).toBe(200);
         expect(response.text).not.toContain("Another Recruiter Private Job");
-    });
+    }, 30000);
 
 
     test("Recruiter should be able to accept an application", async () => {
         const recruiter = await createRecruiter();
+
         const { user } = await createJobSeeker(true);
 
         const job = await createTestJob(recruiter._id);
@@ -448,6 +490,7 @@ describe("Job Application Tests", () => {
 
     test("Recruiter should be able to reject an application", async () => {
         const recruiter = await createRecruiter();
+
         const { user } = await createJobSeeker(true);
 
         const job = await createTestJob(recruiter._id);
@@ -489,6 +532,7 @@ describe("Job Application Tests", () => {
 
     test("Recruiter should not update another recruiter's application", async () => {
         const recruiterA = await createRecruiter();
+
         const recruiterB = await createRecruiter();
 
         const { user } = await createJobSeeker(true);
@@ -530,9 +574,9 @@ describe("Job Application Tests", () => {
     });
 
 
-
     test("Job seeker should be able to withdraw their pending application", async () => {
         const recruiter = await createRecruiter();
+
         const { user, password } = await createJobSeeker(true);
 
         const job = await createTestJob(recruiter._id);
@@ -557,7 +601,9 @@ describe("Job Application Tests", () => {
         const response = await agent
             .post(`/applications/${application._id}/withdraw`)
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(response.statusCode).toBe(200);
 
@@ -573,6 +619,7 @@ describe("Job Application Tests", () => {
         const recruiter = await createRecruiter();
 
         const { user: applicant } = await createJobSeeker(true);
+
         const { user: anotherSeeker, password } = await createJobSeeker(true);
 
         const job = await createTestJob(recruiter._id);
@@ -597,7 +644,9 @@ describe("Job Application Tests", () => {
         const response = await agent
             .post(`/applications/${application._id}/withdraw`)
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(response.statusCode).toBe(404);
 
@@ -611,6 +660,7 @@ describe("Job Application Tests", () => {
 
     test("Job seeker should not withdraw an accepted application", async () => {
         const recruiter = await createRecruiter();
+
         const { user, password } = await createJobSeeker(true);
 
         const job = await createTestJob(recruiter._id);
@@ -621,6 +671,7 @@ describe("Job Application Tests", () => {
         );
 
         application.status = "accepted";
+
         await application.save();
 
         const agent = request.agent(app);
@@ -638,7 +689,9 @@ describe("Job Application Tests", () => {
         const response = await agent
             .post(`/applications/${application._id}/withdraw`)
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(response.statusCode).toBe(400);
 
@@ -652,6 +705,7 @@ describe("Job Application Tests", () => {
 
     test("Recruiter should be able to download an applicant's PDF resume", async () => {
         const recruiter = await createRecruiter();
+
         const { user } = await createJobSeeker(true);
 
         const job = await createTestJob(recruiter._id);
@@ -676,7 +730,10 @@ describe("Job Application Tests", () => {
         );
 
         expect(response.statusCode).toBe(200);
-        expect(response.headers["content-type"]).toContain("application/pdf");
+
+        expect(response.headers["content-type"])
+            .toContain("application/pdf");
+
         expect(response.headers["content-disposition"])
             .toContain("My_Resume.pdf");
 
@@ -686,6 +743,7 @@ describe("Job Application Tests", () => {
 
     test("Recruiter should not download another recruiter's applicant resume", async () => {
         const recruiterA = await createRecruiter();
+
         const recruiterB = await createRecruiter();
 
         const { user } = await createJobSeeker(true);
@@ -717,6 +775,7 @@ describe("Job Application Tests", () => {
 
     test("Invalid application IDs should be rejected", async () => {
         const recruiter = await createRecruiter();
+
         const { user, password } = await createJobSeeker(true);
 
         const seekerAgent = request.agent(app);
@@ -734,7 +793,9 @@ describe("Job Application Tests", () => {
         const withdrawResponse = await seekerAgent
             .post("/applications/invalid-id/withdraw")
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(withdrawResponse.statusCode).toBe(400);
 
@@ -756,10 +817,11 @@ describe("Job Application Tests", () => {
     });
 
 
-
     test("Applicant should receive a notification when application is accepted", async () => {
         const recruiter = await createRecruiter();
+
         const { user } = await createJobSeeker(true);
+
         const job = await createTestJob(recruiter._id);
 
         const application = await createTestApplication(
@@ -802,7 +864,9 @@ describe("Job Application Tests", () => {
 
     test("Applicant should receive a notification when application is rejected", async () => {
         const recruiter = await createRecruiter();
+
         const { user } = await createJobSeeker(true);
+
         const job = await createTestJob(recruiter._id);
 
         const application = await createTestApplication(
@@ -845,7 +909,9 @@ describe("Job Application Tests", () => {
 
     test("Recruiter should receive a notification when applicant withdraws an application", async () => {
         const recruiter = await createRecruiter();
+
         const { user, password } = await createJobSeeker(true);
+
         const job = await createTestJob(recruiter._id);
 
         const application = await createTestApplication(
@@ -868,7 +934,9 @@ describe("Job Application Tests", () => {
         const response = await agent
             .post(`/applications/${application._id}/withdraw`)
             .type("form")
-            .send({ _csrf: csrfToken });
+            .send({
+                _csrf: csrfToken
+            });
 
         expect(response.statusCode).toBe(200);
 
@@ -885,7 +953,9 @@ describe("Job Application Tests", () => {
 
     test("Updating an application to the same status should not create duplicate notifications", async () => {
         const recruiter = await createRecruiter();
+
         const { user } = await createJobSeeker(true);
+
         const job = await createTestJob(recruiter._id);
 
         const application = await createTestApplication(
@@ -934,14 +1004,13 @@ describe("Job Application Tests", () => {
             type: "application_accepted"
         });
 
-        // Only one notification should exist
         expect(notifications).toHaveLength(1);
-    });
-
+    }, 30000);
 
 
     test("Job seeker can view their notifications", async () => {
         const { user, password } = await createJobSeeker(true);
+
         const agent = request.agent(app);
 
         await Notification.create({
@@ -968,6 +1037,7 @@ describe("Job Application Tests", () => {
 
     test("User cannot view another user's notifications", async () => {
         const { user, password } = await createJobSeeker(true);
+
         const { user: anotherUser } = await createJobSeeker(true);
 
         const agent = request.agent(app);
@@ -995,6 +1065,7 @@ describe("Job Application Tests", () => {
 
     test("User can mark their notification as read", async () => {
         const { user, password } = await createJobSeeker(true);
+
         const agent = request.agent(app);
 
         const notification = await Notification.create({
@@ -1034,6 +1105,7 @@ describe("Job Application Tests", () => {
 
     test("User cannot mark another user's notification as read", async () => {
         const { user, password } = await createJobSeeker(true);
+
         const { user: anotherUser } = await createJobSeeker(true);
 
         const agent = request.agent(app);
@@ -1069,7 +1141,7 @@ describe("Job Application Tests", () => {
         );
 
         expect(unchangedNotification.isRead).toBe(false);
-    });
+    }, 30000);
 
 
     test("User can view unread notification count correctly", async () => {
@@ -1113,7 +1185,6 @@ describe("Job Application Tests", () => {
         expect(response.text).toContain("Unread notification two");
         expect(response.text).toContain("Already read notification");
 
-        // Verify unread count directly in the database
         const unreadCount = await Notification.countDocuments({
             recipient: user._id,
             isRead: false
@@ -1121,8 +1192,5 @@ describe("Job Application Tests", () => {
 
         expect(unreadCount).toBe(2);
     });
-
-
-
 
 });

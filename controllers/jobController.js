@@ -3,15 +3,17 @@ const escapeRegex = (value) => {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
-
 const mongoose = require("mongoose");
 const Job = require("../models/Job");
 const Application = require("../models/Application");
 const Report = require("../models/Report");
 const createNotification = require("../utils/createNotification");
 const User = require("../models/User");
-const fs = require("fs/promises");
-const path = require("path");
+
+const {
+    getSupabase,
+    getBucketName
+} = require("../config/supabase");
 
 
 // Reusable styled error page
@@ -29,7 +31,6 @@ const renderAccountStatus = (res, statusCode, data) => {
 };
 
 
-
 // Display job creation form
 const showCreateJobForm = (req, res) => {
     res.render("jobs/create", {
@@ -37,6 +38,7 @@ const showCreateJobForm = (req, res) => {
         error: null
     });
 };
+
 
 // Handle job creation
 const createJob = async (req, res) => {
@@ -54,7 +56,6 @@ const createJob = async (req, res) => {
             applicationDeadline
         } = req.body;
 
-        // Check required fields
         if (
             !title ||
             !description ||
@@ -69,11 +70,9 @@ const createJob = async (req, res) => {
             });
         }
 
-        // Convert salary values into numbers
         const minSalary = salaryMin ? Number(salaryMin) : undefined;
         const maxSalary = salaryMax ? Number(salaryMax) : undefined;
 
-        // Check salary range
         if (
             (minSalary !== undefined && !Number.isFinite(minSalary)) ||
             (maxSalary !== undefined && !Number.isFinite(maxSalary)) ||
@@ -91,12 +90,10 @@ const createJob = async (req, res) => {
             });
         }
 
-        // Convert skills into an array
         const skillsArray = skills
             ? skills.split(",").map(skill => skill.trim()).filter(Boolean)
             : [];
 
-        // Create job
         const newJob = new Job({
             title,
             description,
@@ -108,12 +105,9 @@ const createJob = async (req, res) => {
             salaryMax: maxSalary,
             skills: skillsArray,
             applicationDeadline: applicationDeadline || undefined,
-
-            // Store the logged-in recruiter's ID
             postedBy: req.session.userId
         });
 
-        // Save job in MongoDB
         await newJob.save();
 
         return res.redirect("/recruiter/jobs");
@@ -136,7 +130,6 @@ const createJob = async (req, res) => {
         });
     }
 };
-
 
 
 const getRecruiterJobs = async (req, res) => {
@@ -167,8 +160,7 @@ const getRecruiterJobs = async (req, res) => {
 };
 
 
-// showEditJobForm
-
+// Show edit job form
 const showEditJobForm = async (req, res) => {
     try {
         const job = await Job.findOne({
@@ -211,8 +203,8 @@ const showEditJobForm = async (req, res) => {
     }
 };
 
-// update job controller
 
+// Update job
 const updateJob = async (req, res) => {
     try {
         const {
@@ -228,11 +220,9 @@ const updateJob = async (req, res) => {
             applicationDeadline
         } = req.body;
 
-        // Convert salary values into numbers
         const minSalary = salaryMin ? Number(salaryMin) : undefined;
         const maxSalary = salaryMax ? Number(salaryMax) : undefined;
 
-        // Validate salary values
         if (
             (minSalary !== undefined && !Number.isFinite(minSalary)) ||
             (maxSalary !== undefined && !Number.isFinite(maxSalary)) ||
@@ -256,7 +246,6 @@ const updateJob = async (req, res) => {
             });
         }
 
-        // Convert skills into an array
         const skillsArray = skills
             ? skills.split(",").map(skill => skill.trim()).filter(Boolean)
             : [];
@@ -307,7 +296,7 @@ const updateJob = async (req, res) => {
             icon: "⚠️",
             heading: "Unable to Update Job",
             message: "We couldn't save your job changes.",
-            description: "A server error occurred while updating this job.",
+            description: "A server error occurred while updating your job.",
             instruction: "Please return to your posted jobs and try again.",
             actionUrl: "/recruiter/jobs",
             actionLabel: "Back to My Jobs"
@@ -316,9 +305,7 @@ const updateJob = async (req, res) => {
 };
 
 
-
-// deletejob controller
-
+// Delete job
 const deleteJob = async (req, res) => {
     try {
         const deletedJob = await Job.findOneAndDelete({
@@ -358,8 +345,7 @@ const deleteJob = async (req, res) => {
 };
 
 
-// open job listings
-
+// Open job listings
 const getAllJobs = async (req, res) => {
     try {
         const search = req.query.search || "";
@@ -393,7 +379,6 @@ const getAllJobs = async (req, res) => {
             };
         }
 
-        // Pagination
         const page = Number(req.query.page) || 1;
         const limit = 3;
         const skip = (page - 1) * limit;
@@ -433,11 +418,9 @@ const getAllJobs = async (req, res) => {
 };
 
 
-
 // Job details
 const showJobDetails = async (req, res) => {
     try {
-        // Check whether the ID is a valid MongoDB ObjectId
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return renderAccountStatus(res, 404, {
                 pageTitle: "Job Not Found",
@@ -490,11 +473,10 @@ const showJobDetails = async (req, res) => {
     }
 };
 
-// applicants- apply for a job
 
+// Apply for a job
 const applyForJob = async (req, res) => {
     try {
-        // Check whether job exists and is open
         const job = await Job.findOne({
             _id: req.params.jobId,
             status: "open"
@@ -513,28 +495,25 @@ const applyForJob = async (req, res) => {
             });
         }
 
-        // Check whether application deadline has passed
+        // Check application deadline
+        if (job.applicationDeadline) {
+            const deadline = new Date(job.applicationDeadline);
 
-if (job.applicationDeadline) {
+            deadline.setHours(23, 59, 59, 999);
 
-    const deadline = new Date(job.applicationDeadline);
-
-    // Allow applications until the end of the deadline date
-    deadline.setHours(23, 59, 59, 999);
-
-    if (new Date() > deadline) {
-        return renderAccountStatus(res, 400, {
-            pageTitle: "Application Deadline Passed",
-            icon: "⏰",
-            heading: "Application Deadline Passed",
-            message: "This job is no longer accepting applications.",
-            description: "The application deadline for this position has expired.",
-            instruction: "Explore other available opportunities on JobConnect.",
-            actionUrl: "/jobs",
-            actionLabel: "Browse Other Jobs"
-        });
-    }
-}
+            if (new Date() > deadline) {
+                return renderAccountStatus(res, 400, {
+                    pageTitle: "Application Deadline Passed",
+                    icon: "⏰",
+                    heading: "Application Deadline Passed",
+                    message: "This job is no longer accepting applications.",
+                    description: "The application deadline for this position has expired.",
+                    instruction: "Explore other available opportunities on JobConnect.",
+                    actionUrl: "/jobs",
+                    actionLabel: "Browse Other Jobs"
+                });
+            }
+        }
 
         // Check duplicate application
         const existingApplication = await Application.findOne({
@@ -585,15 +564,20 @@ if (job.applicationDeadline) {
             });
         }
 
-        // Safely get the stored filename
-        const filename = path.basename(user.resume.filename);
+        // Validate stored Supabase object path
+        const filename = user.resume.filename;
+        const expectedPrefix = `resumes/${user._id}/`;
 
-        if (!filename.endsWith(".pdf")) {
+        if (
+            typeof filename !== "string" ||
+            !filename.startsWith(expectedPrefix) ||
+            !filename.endsWith(".pdf")
+        ) {
             return renderAccountStatus(res, 400, {
                 pageTitle: "Invalid Resume",
                 icon: "📄",
                 heading: "Invalid Resume",
-                message: "Your stored resume is not a valid PDF file.",
+                message: "Your stored resume reference is invalid.",
                 description: "Please upload your resume again.",
                 instruction: "Choose a valid PDF document.",
                 actionUrl: "/jobseeker/profile",
@@ -601,17 +585,27 @@ if (job.applicationDeadline) {
             });
         }
 
-        // Read the existing PDF
-        const resumePath = path.join(
-            __dirname,
-            "../uploads/resumes",
-            filename
+        // Download resume from private Supabase storage
+        const supabase = getSupabase();
+
+        const { data: resumeData, error: downloadError } = await supabase
+            .storage
+            .from(getBucketName())
+            .download(filename);
+
+        if (downloadError || !resumeData) {
+            throw downloadError || new Error("Resume download failed.");
+        }
+
+        // Convert downloaded file to a Node.js Buffer
+        const resumeBuffer = Buffer.from(
+            await resumeData.arrayBuffer()
         );
 
-        const resumeData = await fs.readFile(resumePath);
-
         // Validate PDF signature
-        if (!resumeData.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+        if (
+            !resumeBuffer.subarray(0, 5).equals(Buffer.from("%PDF-"))
+        ) {
             return renderAccountStatus(res, 400, {
                 pageTitle: "Invalid Resume",
                 icon: "📄",
@@ -624,16 +618,16 @@ if (job.applicationDeadline) {
             });
         }
 
-        // Create application with resume snapshot
+        // Create application with an independent resume snapshot
         const application = new Application({
             applicant: user._id,
             job: job._id,
 
             resume: {
-                filename: filename,
-                originalName: path.basename(user.resume.originalName),
+                filename: `${user._id}-${Date.now()}.pdf`,
+                originalName: pathSafeOriginalName(user.resume.originalName),
                 contentType: "application/pdf",
-                data: resumeData
+                data: resumeBuffer
             }
         });
 
@@ -670,19 +664,6 @@ if (job.applicationDeadline) {
     } catch (error) {
         console.error("Apply for job error:", error);
 
-        if (error.code === "ENOENT") {
-            return renderAccountStatus(res, 404, {
-                pageTitle: "Resume Not Found",
-                icon: "📄",
-                heading: "Resume File Not Found",
-                message: "Your uploaded resume file could not be found.",
-                description: "Please upload your resume again.",
-                instruction: "Visit your profile and upload a new PDF resume.",
-                actionUrl: "/jobseeker/profile",
-                actionLabel: "Upload Resume"
-            });
-        }
-
         return renderAccountStatus(res, 500, {
             pageTitle: "Application Failed",
             icon: "⚠️",
@@ -696,13 +677,20 @@ if (job.applicationDeadline) {
     }
 };
 
-// report job
 
+// Safely retain the original PDF filename
+const pathSafeOriginalName = (name) => {
+    return typeof name === "string" && name.trim()
+        ? name.split(/[\\/]/).pop()
+        : "resume.pdf";
+};
+
+
+// Report job
 const reportJob = async (req, res) => {
     try {
         const { reason } = req.body;
 
-        // Validate report reason
         if (!reason || !reason.trim()) {
             return renderAccountStatus(res, 400, {
                 pageTitle: "Report Reason Required",
@@ -716,7 +704,6 @@ const reportJob = async (req, res) => {
             });
         }
 
-        // Check whether job exists and is open
         const job = await Job.findOne({
             _id: req.params.id,
             status: "open"
@@ -735,26 +722,24 @@ const reportJob = async (req, res) => {
             });
         }
 
-        // Create report
         await Report.create({
             job: job._id,
             reportedBy: req.session.userId,
             reason: reason.trim()
         });
 
-       return res.status(200).render("auth/accountStatus", {
-    pageTitle: "Job Report Submitted",
-    icon: "🚩",
-    heading: "Job Report Submitted Successfully!",
-    message: "Thank you for helping us maintain a safe job portal.",
-    description: "Your report has been submitted successfully and will be reviewed by our administration team.",
-    instruction: "You can continue exploring available job opportunities.",
-    actionUrl: "/jobs",
-    actionLabel: "Explore Jobs"
-});
+        return res.status(200).render("auth/accountStatus", {
+            pageTitle: "Job Report Submitted",
+            icon: "🚩",
+            heading: "Job Report Submitted Successfully!",
+            message: "Thank you for helping us maintain a safe job portal.",
+            description: "Your report has been submitted successfully and will be reviewed by our administration team.",
+            instruction: "You can continue exploring available job opportunities.",
+            actionUrl: "/jobs",
+            actionLabel: "Explore Jobs"
+        });
 
     } catch (error) {
-        // Handle duplicate report
         if (error.code === 11000) {
             return renderAccountStatus(res, 409, {
                 pageTitle: "Already Reported",
@@ -782,6 +767,7 @@ const reportJob = async (req, res) => {
         });
     }
 };
+
 
 module.exports = {
     showCreateJobForm,
