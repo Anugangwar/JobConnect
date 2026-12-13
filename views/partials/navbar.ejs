@@ -1,0 +1,120 @@
+
+<nav class="navbar">
+
+    <div class="logo">
+        <a href="/">JobConnect</a>
+    </div>
+
+    <!-- Mobile Menu Button -->
+    <button
+        class="navbar-toggle"
+        id="navbarToggle"
+        type="button"
+        aria-label="Toggle navigation"
+        aria-expanded="false"
+        aria-controls="navLinks">
+
+        <span></span>
+        <span></span>
+        <span></span>
+
+    </button>
+
+    <ul class="nav-links" id="navLinks">
+
+        <li><a href="/">Home</a></li>
+        <!-- <li><a href="/jobs">Find Jobs</a></li> -->
+
+       <% if (typeof user !== "undefined" && user) { %>
+
+            <% if (user.role === "jobSeeker") { %>
+                <li><a href="/jobseeker/dashboard">Dashboard</a></li>
+                <li><a href="/jobs">Find Jobs</a></li>
+                <li><a href="/jobseeker/profile">My Profile</a></li>
+                <li><a href="/my-applications">My Applications</a></li>
+                <li><a href="/saved-jobs">Saved Jobs</a></li>
+            <% } %>
+
+            <% if (user.role === "recruiter") { %>
+                 <li><a href="/recruiter/dashboard">Dashboard</a></li>
+                <li><a href="/recruiter/jobs">My Jobs</a></li>
+                <li><a href="/recruiter/jobs/create">Post Job</a></li>
+                <li><a href="/recruiter-applications">Applications</a></li>
+            <% } %>
+
+            <!-- notifications  -->
+            <% if (user.role === "jobSeeker" || user.role === "recruiter") { %>
+    <li>
+        <a href="/notifications" class="nav-notifications">
+            Notifications
+
+            <% if (typeof unreadNotificationCount !== "undefined" && unreadNotificationCount > 0) { %>
+                <span class="notification-nav-badge">
+                    <%= unreadNotificationCount %>
+                </span>
+            <% } %>
+        </a>
+    </li>
+<% } %>
+
+            <% if (user.role === "admin") { %>
+                <li><a href="/admin/dashboard">Dashboard</a></li>
+                <li><a href="/admin/pending-recruiters">Pending Recruiters</a></li>
+                <li><a href="/admin/users">Manage Users</a></li>
+                <li><a href="/admin/jobs">Manage Jobs</a></li>
+                <li><a href="/admin/reports">Manage Reports</a></li>
+            <% } %>
+
+            <li>
+                <form action="/logout" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button class="text-button" type="submit">
+                        Logout
+                    </button>
+                </form>
+            </li>
+
+        <% } else { %>
+
+            <li><a href="/login">Login</a></li>
+            <li><a href="/register">Register</a></li>
+
+        <% } %>
+
+    </ul>
+
+</nav>
+
+<!-- <script>
+    const navbarToggle = document.getElementById("navbarToggle");
+    const navLinks = document.getElementById("navLinks");
+
+    if (navbarToggle && navLinks) {
+
+        // Toggle mobile navigation
+        navbarToggle.addEventListener("click", () => {
+            navLinks.classList.toggle("active");
+
+            const isExpanded = navLinks.classList.contains("active");
+
+            navbarToggle.setAttribute("aria-expanded", isExpanded);
+        });
+
+        // Close menu after clicking a navigation link
+        navLinks.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", () => {
+                navLinks.classList.remove("active");
+                navbarToggle.setAttribute("aria-expanded", "false");
+            });
+        });
+
+        // Close menu when Escape key is pressed
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") {
+                navLinks.classList.remove("active");
+                navbarToggle.setAttribute("aria-expanded", "false");
+            }
+        });
+
+    }
+</script> -->

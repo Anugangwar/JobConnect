@@ -1,0 +1,232 @@
+
+<div class="admin-reports-page">
+
+    <div class="admin-page-header">
+        <div>
+            <span class="admin-page-label">REPORT MANAGEMENT</span>
+            <h2>Manage Reports</h2>
+            <p>Review and manage reports submitted by job seekers.</p>
+        </div>
+    </div>
+
+    <!-- Status Filter -->
+    <div class="admin-filter-card">
+
+        <h4>Filter Reports</h4>
+
+        <form action="/admin/reports" method="GET">
+
+            <div class="admin-form-group">
+                <label for="status">Filter by Report Status</label>
+
+                <select name="status" id="status">
+                    <option value="">All Statuses</option>
+
+                    <option value="pending"
+                        <%= status === "pending" ? "selected" : "" %>>
+                        Pending
+                    </option>
+
+                    <option value="resolved"
+                        <%= status === "resolved" ? "selected" : "" %>>
+                        Resolved
+                    </option>
+
+                    <option value="dismissed"
+                        <%= status === "dismissed" ? "selected" : "" %>>
+                        Dismissed
+                    </option>
+                </select>
+            </div>
+
+            <div class="admin-filter-actions">
+
+                <button type="submit" class="admin-primary-btn">
+                    Filter Reports
+                </button>
+
+                <a href="/admin/reports" class="admin-secondary-btn">
+                    Clear Filter
+                </a>
+
+            </div>
+
+        </form>
+    </div>
+
+    <!-- Reports List -->
+    <div class="admin-reports-section">
+
+        <div class="admin-section-heading">
+            <h4>Submitted Reports</h4>
+        </div>
+
+        <% if (reports.length === 0) { %>
+
+            <div class="admin-empty-state">
+                <div class="admin-empty-icon">🚩</div>
+                <h4>No Reports Found</h4>
+                <p>There are no reports matching this filter.</p>
+            </div>
+
+        <% } else { %>
+
+            <div class="admin-reports-grid">
+
+                <% reports.forEach(report => { %>
+
+                    <div class="admin-report-card">
+
+                        <div class="admin-report-header">
+
+                            <div>
+                                <span class="admin-report-label">
+                                    REPORTED JOB
+                                </span>
+
+                                <% if (report.job) { %>
+                                    <h4><%= report.job.title %></h4>
+                                    <p><%= report.job.company %></p>
+                                <% } else { %>
+                                    <h4>Job No Longer Available</h4>
+                                    <p>This reported job no longer exists.</p>
+                                <% } %>
+                            </div>
+
+                            <% if (report.status === "pending") { %>
+                                <span class="admin-report-status report-pending">
+                                    Pending
+                                </span>
+                            <% } else if (report.status === "resolved") { %>
+                                <span class="admin-report-status report-resolved">
+                                    Resolved
+                                </span>
+                            <% } else { %>
+                                <span class="admin-report-status report-dismissed">
+                                    Dismissed
+                                </span>
+                            <% } %>
+
+                        </div>
+
+                        <div class="admin-report-details">
+
+                            <div class="admin-report-detail">
+                                <span>Reported By</span>
+                                <strong>
+                                    <% if (report.reportedBy) { %>
+                                        <%= report.reportedBy.name %>
+                                    <% } else { %>
+                                        Unknown user
+                                    <% } %>
+                                </strong>
+                            </div>
+
+                            <div class="admin-report-detail">
+                                <span>Reporter Email</span>
+                                <strong>
+                                    <% if (report.reportedBy) { %>
+                                        <%= report.reportedBy.email %>
+                                    <% } else { %>
+                                        Not available
+                                    <% } %>
+                                </strong>
+                            </div>
+
+                            <div class="admin-report-detail">
+                                <span>Reported On</span>
+                                <strong><%= report.createdAt.toDateString() %></strong>
+                            </div>
+
+                        </div>
+
+                        <div class="admin-report-reason">
+                            <span>Report Reason</span>
+                            <p><%= report.reason %></p>
+                        </div>
+
+                        <% if (report.status === "pending") { %>
+
+                            <div class="admin-report-actions">
+
+                                <form
+                                    action="/admin/reports/<%= report._id %>/status"
+                                    method="POST"
+                                    onsubmit="return confirm('Are you sure you want to resolve this report?');">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                    <input
+                                        type="hidden"
+                                        name="status"
+                                        value="resolved">
+
+                                    <button type="submit" class="admin-resolve-btn">
+                                        Resolve Report
+                                    </button>
+
+                                </form>
+
+                                <form
+                                    action="/admin/reports/<%= report._id %>/status"
+                                    method="POST"
+                                    onsubmit="return confirm('Are you sure you want to dismiss this report?');">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                    <input
+                                        type="hidden"
+                                        name="status"
+                                        value="dismissed">
+
+                                    <button type="submit" class="admin-dismiss-btn">
+                                        Dismiss Report
+                                    </button>
+
+                                </form>
+
+                            </div>
+
+                        <% } else { %>
+
+                            <div class="admin-review-completed">
+                                <span>✓</span> Review completed
+                            </div>
+
+                        <% } %>
+
+                    </div>
+
+                <% }) %>
+
+            </div>
+
+            <!-- Pagination -->
+            <div class="admin-pagination">
+
+                <% if (currentPage > 1) { %>
+                    <a
+                        href="/admin/reports?page=<%= currentPage - 1 %>&status=<%= encodeURIComponent(status) %>"
+                        class="admin-page-btn">
+                        ← Previous
+                    </a>
+                <% } %>
+
+                <span>
+                    Page <strong><%= currentPage %></strong>
+                    of <strong><%= totalPages %></strong>
+                </span>
+
+                <% if (currentPage < totalPages) { %>
+                    <a
+                        href="/admin/reports?page=<%= currentPage + 1 %>&status=<%= encodeURIComponent(status) %>"
+                        class="admin-page-btn">
+                        Next →
+                    </a>
+                <% } %>
+
+            </div>
+
+        <% } %>
+
+    </div>
+
+</div>

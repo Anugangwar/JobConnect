@@ -1,0 +1,130 @@
+
+<section class="recruiter-applications-page">
+
+    <div class="recruiter-applications-heading">
+        <span class="section-label">RECRUITER DASHBOARD</span>
+        <h1>Applications Received</h1>
+        <p>Review candidates and manage applications for your posted jobs.</p>
+    </div>
+
+    <% if (applications.length === 0) { %>
+
+        <div class="recruiter-applications-empty">
+            <div class="empty-applications-icon">📨</div>
+            <h3>No Applications Received</h3>
+            <p>No applications received for your jobs yet. Check back later for new candidates.</p>
+        </div>
+
+    <% } else { %>
+
+        <div class="recruiter-applications-list">
+
+            <% applications.forEach(application => { %>
+
+                <div class="recruiter-application-card">
+
+                    <!-- Job Information -->
+                    <div class="recruiter-application-job">
+                        <span class="section-label">APPLIED FOR</span>
+
+                        <h3>
+                            <%= application.job ? application.job.title : "Job No Longer Available" %>
+                        </h3>
+
+                        <% if (application.job) { %>
+                            <p><%= application.job.company %></p>
+                        <% } %>
+                    </div>
+
+                    <!-- Candidate Information -->
+                    <div class="candidate-details">
+
+                        <h4>Candidate Details</h4>
+
+                        <div class="candidate-info">
+                            <div>
+                                <span>Name</span>
+                                <strong><%= application.applicant.name %></strong>
+                            </div>
+
+                            <div>
+                                <span>Email</span>
+                                <strong><%= application.applicant.email %></strong>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Candidate Resume -->
+<div class="candidate-resume">
+
+    <h4>Candidate Resume</h4>
+
+    <% if (application.resume && application.resume.filename) { %>
+
+        <a
+            href="/recruiter-applications/<%= application._id %>/resume"
+            class="download-resume-btn">
+            📄 Download Resume
+        </a>
+
+    <% } else { %>
+
+        <p class="resume-unavailable">
+            Resume not available for this application.
+        </p>
+
+    <% } %>
+
+</div>
+
+                    <!-- Application Status -->
+                    <div class="recruiter-application-footer">
+
+                        <div class="recruiter-status">
+                            <span>Application Status</span>
+
+                            <span class="application-status-badge status-<%= application.status %>">
+                                <%= application.status.charAt(0).toUpperCase() + application.status.slice(1) %>
+                            </span>
+                        </div>
+
+                        <% if (application.status === "pending") { %>
+
+                            <form
+                                action="/applications/<%= application._id %>/status"
+                                method="POST"
+                                class="application-review-actions">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                <button
+                                    type="submit"
+                                    name="status"
+                                    value="accepted"
+                                    class="accept-application-btn">
+                                    Accept
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    name="status"
+                                    value="rejected"
+                                    class="reject-application-btn">
+                                    Reject
+                                </button>
+
+                            </form>
+
+                        <% } %>
+
+                    </div>
+
+                </div>
+
+            <% }) %>
+
+        </div>
+
+    <% } %>
+
+</section>

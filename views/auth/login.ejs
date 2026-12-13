@@ -1,0 +1,69 @@
+
+<div class="auth-page">
+    <div class="auth-card">
+
+        <div class="auth-content">
+            <div class="auth-icon">💼</div>
+
+            <h2>Welcome Back!</h2>
+            <p class="auth-subtitle">
+                Login to your JobConnect account and continue your career journey.
+            </p>
+
+            <% if (typeof error !== "undefined" && error) { %>
+                <p class="error-message"><%= error %></p>
+            <% } %>
+
+            <form action="/login" method="POST" novalidate>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="auth-form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <div class="auth-form-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="auth-submit-btn">
+                    Login to Account
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <p class="auth-switch">
+                Don't have an account?
+                <a href="/register">Create an account</a>
+            </p>
+        </div>
+
+        <div class="auth-decoration">
+            <div class="auth-decoration-content">
+                <span class="auth-decoration-icon">🚀</span>
+                <h3>Your Next Opportunity Starts Here</h3>
+                <p>
+                    Connect with opportunities, discover exciting careers,
+                    and take the next step toward your future.
+                </p>
+            </div>
+        </div>
+
+    </div>
+</div>

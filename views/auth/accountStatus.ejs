@@ -1,0 +1,57 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title><%= pageTitle %> - JobConnect</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <div class="account-status-page">
+
+        <div class="account-status-card">
+
+            <div class="account-status-icon">
+                <%= icon %>
+            </div>
+
+            <span class="account-status-label">
+                ACCOUNT NOTIFICATION
+            </span>
+
+            <h1><%= heading %></h1>
+
+            <p class="account-status-message">
+                <%= message %>
+            </p>
+
+            <p class="account-status-description">
+                <%= description %>
+            </p>
+
+            <div class="account-status-notice">
+                <strong>What can you do?</strong>
+                <p><%= instruction %></p>
+            </div>
+
+           <a href="<%= typeof actionUrl !== 'undefined' ? actionUrl : '/' %>"
+               class="account-status-button">
+
+              <%= typeof actionLabel !== 'undefined' ? actionLabel : 'Back to Home' %>
+
+           </a>
+
+            <p class="account-status-footer">
+                Thank you for using JobConnect.
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

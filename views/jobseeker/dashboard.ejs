@@ -1,0 +1,148 @@
+
+<section class="seeker-dashboard">
+
+    <!-- Welcome Section -->
+    <div class="seeker-dashboard-header">
+        <div>
+            <span class="section-label">JOB SEEKER DASHBOARD</span>
+            <h1>Welcome back, <%= user.name %>!</h1>
+            <p>Track your applications and discover your next career opportunity.</p>
+        </div>
+
+        <a href="/jobs" class="btn">Explore Jobs</a>
+    </div>
+
+    <!-- Statistics -->
+    <div class="seeker-stats-grid">
+
+        <div class="seeker-stat-card">
+            <span class="seeker-stat-icon">📄</span>
+            <h3>Total Applications</h3>
+            <p><%= totalApplications %></p>
+        </div>
+
+        <div class="seeker-stat-card">
+            <span class="seeker-stat-icon">⏳</span>
+            <h3>Pending Applications</h3>
+            <p><%= pendingApplications %></p>
+        </div>
+
+        <div class="seeker-stat-card">
+            <span class="seeker-stat-icon">✅</span>
+            <h3>Accepted Applications</h3>
+            <p><%= acceptedApplications %></p>
+        </div>
+
+        <div class="seeker-stat-card">
+            <span class="seeker-stat-icon">❌</span>
+            <h3>Rejected Applications</h3>
+            <p><%= rejectedApplications %></p>
+        </div>
+
+        <div class="seeker-stat-card">
+            <span class="seeker-stat-icon">💼</span>
+            <h3>Available Jobs</h3>
+            <p><%= totalJobs %></p>
+        </div>
+
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="seeker-quick-actions">
+        <h2>Quick Actions</h2>
+
+        <div class="seeker-actions-grid">
+
+            <a href="/jobseeker/profile" class="seeker-action-card">
+                <span>👤</span>
+                <h3>My Profile</h3>
+                <p>Update your personal and professional details.</p>
+            </a>
+
+            <a href="/my-applications" class="seeker-action-card">
+                <span>📋</span>
+                <h3>My Applications</h3>
+                <p>Track the status of your job applications.</p>
+            </a>
+
+            <a href="/jobs" class="seeker-action-card">
+                <span>🔍</span>
+                <h3>Find Jobs</h3>
+                <p>Explore available opportunities.</p>
+            </a>
+
+            <a href="/saved-jobs" class="seeker-action-card">
+                <span>⭐</span>
+                <h3>Saved Jobs</h3>
+                <p>View the jobs you have saved for later.</p>
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Recent Notifications -->
+    <div class="seeker-quick-actions seeker-notifications">
+
+        <div class="dashboard-section-heading">
+            <h2>Recent Notifications</h2>
+
+            <span class="notification-count">
+                Unread: <%= unreadNotifications %>
+            </span>
+        </div>
+
+        <% if (notifications.length > 0) { %>
+
+            <div class="dashboard-list">
+
+                <% notifications.forEach(notification => { %>
+
+                    <div class="dashboard-list-item">
+
+                        <div>
+                            <p><%= notification.message %></p>
+
+                            <small>
+                                <%= new Date(notification.createdAt).toLocaleString() %>
+                            </small>
+
+<% if (notification.link) { %>
+    <form
+        action="/notifications/<%= notification._id %>/read"
+        method="POST">
+
+        <input
+            type="hidden"
+            name="_csrf"
+            value="<%= csrfToken %>">
+
+        <button type="submit" class="notification-link">
+            View Details →
+        </button>
+    </form>
+<% } %>
+                        </div>
+
+                        <% if (!notification.isRead) { %>
+                            <span class="status-badge pending">Unread</span>
+                        <% } else { %>
+                            <span class="status-badge">Read</span>
+                        <% } %>
+
+                    </div>
+
+                <% }) %>
+
+            </div>
+
+        <% } else { %>
+
+            <p class="dashboard-empty">
+                You don't have any notifications yet.
+            </p>
+
+        <% } %>
+
+    </div>
+
+</section>

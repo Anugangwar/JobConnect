@@ -1,0 +1,196 @@
+
+<section class="create-job-page">
+
+    <div class="create-job-container">
+
+        <!-- Page Heading -->
+        <div class="create-job-heading">
+            <span class="section-label">RECRUITER DASHBOARD</span>
+            <h1>Edit Job</h1>
+            <p>Update your job information and keep your posting accurate.</p>
+        </div>
+
+
+        <!-- Error Message -->
+        <% if (error) { %>
+            <div class="create-job-error">
+                <%= error %>
+            </div>
+        <% } %>
+
+
+        <!-- Edit Job Form -->
+        <form
+            action="/recruiter/jobs/<%= job._id %>"
+            method="POST"
+            class="create-job-form" novalidate>
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <input type="hidden" name="_method" value="PUT">
+
+
+            <!-- Basic Information -->
+            <div class="create-job-section">
+
+                <h3>Basic Information</h3>
+                <p>Update the basic details of your job posting.</p>
+
+                <div class="create-job-field">
+                    <label for="title">Job Title</label>
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        value="<%= job.title %>"
+                        required>
+                </div>
+
+                <div class="create-job-field">
+                    <label for="company">Company</label>
+                    <input
+                        type="text"
+                        id="company"
+                        name="company"
+                        value="<%= job.company %>"
+                        required>
+                </div>
+
+                <div class="create-job-field">
+                    <label for="location">Location</label>
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        value="<%= job.location %>"
+                        required>
+                </div>
+
+                <div class="create-job-field">
+                    <label for="description">Job Description</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="6"
+                        required><%= job.description %></textarea>
+                </div>
+
+            </div>
+
+
+            <!-- Job Requirements -->
+            <div class="create-job-section">
+
+                <h3>Job Requirements</h3>
+                <p>Update the employment type, experience and required skills.</p>
+
+                <div class="create-job-grid">
+
+                    <div class="create-job-field">
+                        <label for="employmentType">Employment Type</label>
+
+                        <select
+                            id="employmentType"
+                            name="employmentType"
+                            required>
+
+                            <option value="full-time" <%= job.employmentType === "full-time" ? "selected" : "" %>>
+                                Full-time
+                            </option>
+
+                            <option value="part-time" <%= job.employmentType === "part-time" ? "selected" : "" %>>
+                                Part-time
+                            </option>
+
+                            <option value="internship" <%= job.employmentType === "internship" ? "selected" : "" %>>
+                                Internship
+                            </option>
+
+                            <option value="contract" <%= job.employmentType === "contract" ? "selected" : "" %>>
+                                Contract
+                            </option>
+
+                        </select>
+                    </div>
+
+
+                    <div class="create-job-field">
+                        <label for="experienceLevel">Experience Level</label>
+
+                        <select
+                            id="experienceLevel"
+                            name="experienceLevel"
+                            required>
+
+                            <option value="fresher" <%= job.experienceLevel === "fresher" ? "selected" : "" %>>
+                                Fresher
+                            </option>
+
+                            <option value="1-3 years" <%= job.experienceLevel === "1-3 years" ? "selected" : "" %>>
+                                1-3 years
+                            </option>
+
+                            <option value="3-5 years" <%= job.experienceLevel === "3-5 years" ? "selected" : "" %>>
+                                3-5 years
+                            </option>
+
+                            <option value="5+ years" <%= job.experienceLevel === "5+ years" ? "selected" : "" %>>
+                                5+ years
+                            </option>
+
+                        </select>
+                    </div>
+
+                </div>
+
+
+                <div class="create-job-field">
+                    <label for="skills">Required Skills</label>
+
+                    <input
+                        type="text"
+                        id="skills"
+                        name="skills"
+                        value="<%= job.skills %>"
+                        required>
+
+                    <small>Separate skills using commas.</small>
+                </div>
+
+
+
+                <!-- Application Deadline -->
+<div class="create-job-field">
+    <label for="applicationDeadline">Application Deadline</label>
+
+    <input
+        type="date"
+        id="applicationDeadline"
+        name="applicationDeadline"
+        value="<%= job.applicationDeadline ? new Date(job.applicationDeadline).toISOString().split('T')[0] : '' %>">
+
+    <small>
+        Leave empty if you want this job to remain open without a deadline.
+    </small>
+</div>
+
+            </div>
+
+
+            <!-- Form Actions -->
+            <div class="create-job-actions">
+
+                <a href="/recruiter/jobs" class="cancel-job-btn">
+                    Cancel
+                </a>
+
+                <button type="submit" class="publish-job-btn">
+                    Update Job
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>

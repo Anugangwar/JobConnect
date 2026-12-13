@@ -1,0 +1,138 @@
+
+<section class="job-details-page">
+
+    <!-- Back Navigation -->
+    <a href="/jobs" class="back-to-jobs">
+        ← Back to Jobs
+    </a>
+
+    <%
+        const deadlineDate = job.applicationDeadline
+            ? new Date(job.applicationDeadline)
+            : null;
+
+        const deadlineEnd = deadlineDate
+            ? new Date(deadlineDate)
+            : null;
+
+        if (deadlineEnd) {
+            deadlineEnd.setHours(23, 59, 59, 999);
+        }
+
+        const deadlinePassed = deadlineEnd
+            ? new Date() > deadlineEnd
+            : false;
+
+        const canApply = job.status === "open" && !deadlinePassed;
+    %>
+
+    <div class="job-details-container">
+
+        <!-- Job Header -->
+        <div class="job-details-header">
+
+            <div class="job-details-title">
+                <span class="job-details-label">JOB OPPORTUNITY</span>
+
+                <h1><%= job.title %></h1>
+
+                <p class="job-details-company">
+                    <%= job.company %>
+                </p>
+            </div>
+
+            <span class="job-status-badge <%= canApply ? 'status-open' : 'status-closed' %>">
+                <%= canApply ? "Open" : "Closed" %>
+            </span>
+
+        </div>
+
+        <!-- Job Information -->
+        <div class="job-information-grid">
+
+            <div class="job-information-item">
+                <span>📍 Location</span>
+                <strong><%= job.location %></strong>
+            </div>
+
+            <div class="job-information-item">
+                <span>💼 Employment Type</span>
+                <strong><%= job.employmentType %></strong>
+            </div>
+
+            <div class="job-information-item">
+                <span>⭐ Experience Level</span>
+                <strong><%= job.experienceLevel %></strong>
+            </div>
+
+            <div class="job-information-item">
+                <span>📅 Application Deadline</span>
+
+                <strong>
+                    <% if (deadlineDate) { %>
+                        <%= deadlineDate.toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric"
+                        }) %>
+                    <% } else { %>
+                        No deadline
+                    <% } %>
+                </strong>
+
+                <% if (deadlinePassed) { %>
+                    <small class="deadline-expired">
+                        Deadline has passed
+                    </small>
+                <% } %>
+            </div>
+
+        </div>
+
+        <!-- Job Description -->
+        <div class="job-details-content">
+
+            <h2>About This Job</h2>
+
+            <div class="job-full-description">
+                <p><%= job.description %></p>
+            </div>
+
+        </div>
+
+        <!-- Application Section -->
+        <div class="job-application-section">
+
+            <div>
+                <h3>Interested in this opportunity?</h3>
+
+                <p>
+                    Take the next step in your career by applying for this job.
+                </p>
+            </div>
+
+            <% if (canApply) { %>
+
+                <form action="/jobs/<%= job._id %>/apply" method="POST">
+
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                    <button type="submit" class="btn btn-primary apply-job-btn">
+                        Apply Now
+                    </button>
+
+                </form>
+
+            <% } else { %>
+
+                <button type="button" class="btn closed-job-btn" disabled>
+                    Applications Closed
+                </button>
+
+            <% } %>
+
+        </div>
+
+    </div>
+
+</section>

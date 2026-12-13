@@ -1,0 +1,107 @@
+
+<div class="auth-page">
+    <div class="auth-card">
+
+        <div class="auth-content">
+            <div class="auth-icon">🚀</div>
+
+            <h2>Create Your Account</h2>
+            <p class="auth-subtitle">
+                Join JobConnect and discover opportunities for your future.
+            </p>
+
+            <% if (typeof error !== "undefined" && error) { %>
+                <p class="error-message"><%= error %></p>
+            <% } %>
+
+            <form action="/register" method="POST" novalidate>
+
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="auth-form-group">
+                    <label for="name">Full Name</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        placeholder="Enter your full name"
+                        autocomplete="name"
+                        required
+                        minlength="2"
+                        maxlength="50"
+                    >
+                </div>
+
+                <div class="auth-form-group">
+                    <label for="email">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <div class="auth-form-group">
+                    <label for="role">Register As</label>
+                    <select name="role" id="role" required>
+                        <option value="jobSeeker">Job Seeker</option>
+                        <option value="recruiter">Recruiter</option>
+                    </select>
+                </div>
+
+                <div class="auth-form-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        autocomplete="new-password"
+                        required
+                        minlength="8"
+                    >
+                </div>
+
+                <div class="auth-form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input
+                        type="password"
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        placeholder="Confirm your password"
+                        autocomplete="new-password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="auth-submit-btn">
+                    Create Account
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <p class="auth-switch">
+                Already have an account?
+                <a href="/login">Login</a>
+            </p>
+        </div>
+
+        <div class="auth-decoration">
+            <div class="auth-decoration-content">
+                <span class="auth-decoration-icon">🌟</span>
+
+                <h3>Build Your Career With JobConnect</h3>
+
+                <p>
+                    Create your account, explore exciting opportunities,
+                    and connect with your next career destination.
+                </p>
+            </div>
+        </div>
+
+    </div>
+</div>

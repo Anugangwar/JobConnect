@@ -1,0 +1,176 @@
+<section class="company-profile-page">
+
+    <div class="company-profile-heading">
+        <span class="section-label">RECRUITER SETTINGS</span>
+        <h1>Company Profile</h1>
+        <p>Tell job seekers about your company and the opportunities you offer.</p>
+    </div>
+
+    <% if (success) { %>
+        <div class="success-message">
+            <%= success %>
+        </div>
+    <% } %>
+
+    <% if (errors && errors.length > 0) { %>
+        <div class="error-message">
+            <% errors.forEach(error => { %>
+                <p><%= error.msg %></p>
+            <% }) %>
+        </div>
+    <% } %>
+
+    <div class="company-profile-card">
+
+                <!-- Company Logo Section -->
+<section class="company-logo-section">
+
+    <h2>Company Logo</h2>
+
+    <p>Upload your company logo to represent your organization.</p>
+
+    <% if (company.logo && company.logo.filename) { %>
+
+        <div class="company-logo-preview">
+            <img
+                src="/recruiter/company-profile/logo/view"
+                alt="Company Logo"
+            >
+        </div>
+
+        <form
+            action="/recruiter/company-profile/logo/delete"
+            method="POST"
+        >
+            <input
+                type="hidden"
+                name="_csrf"
+                value="<%= csrfToken %>"
+            >
+
+            <button type="submit" class="btn-delete-logo">
+                Delete Logo
+            </button>
+        </form>
+
+    <% } %>
+
+    <form
+        action="/recruiter/company-profile/logo/upload"
+        method="POST"
+        enctype="multipart/form-data"
+        class="company-logo-upload-form"
+    >
+
+        <input
+            type="hidden"
+            name="_csrf"
+            value="<%= csrfToken %>"
+        >
+
+        <div class="form-group">
+            <label for="companyLogo">Choose Company Logo</label>
+
+            <input
+                type="file"
+                id="companyLogo"
+                name="logo"
+                accept=".png,.jpg,.jpeg,.webp"
+                required
+            >
+        </div>
+
+        <small>Allowed formats: PNG, JPG, JPEG and WebP. Maximum size: 2 MB.</small>
+
+        <button type="submit" class="btn-upload-logo">
+            Upload / Replace Logo
+        </button>
+
+    </form>
+
+</section>
+
+
+        <form action="/recruiter/company-profile" method="POST">
+
+            <input
+                type="hidden"
+                name="_csrf"
+                value="<%= csrfToken %>"
+            >
+
+            <div class="form-group">
+                <label for="name">Company Name *</label>
+
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    value="<%= company.name || '' %>"
+                    placeholder="Enter company name"
+                    minlength="2"
+                    maxlength="100"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="website">Company Website</label>
+
+                <input
+                    type="url"
+                    id="website"
+                    name="website"
+                    value="<%= company.website || '' %>"
+                    placeholder="https://www.example.com"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="industry">Industry</label>
+
+                <input
+                    type="text"
+                    id="industry"
+                    name="industry"
+                    value="<%= company.industry || '' %>"
+                    placeholder="e.g. Information Technology"
+                    maxlength="100"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="location">Company Location</label>
+
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    value="<%= company.location || '' %>"
+                    placeholder="e.g. Noida, India"
+                    maxlength="100"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="description">About Company</label>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    rows="6"
+                    maxlength="2000"
+                    placeholder="Describe your company, culture, and work environment..."
+                ><%= company.description || '' %></textarea>
+
+                <small>Maximum 2000 characters.</small>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Save Company Profile
+            </button>
+
+        </form>
+    </div>
+
+</section>

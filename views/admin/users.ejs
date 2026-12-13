@@ -1,0 +1,213 @@
+
+<div class="admin-users-page">
+
+    <div class="admin-page-header">
+        <div>
+            <span class="admin-page-label">USER MANAGEMENT</span>
+            <h2>Manage Users</h2>
+            <p>View and manage all registered users on JobConnect.</p>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="admin-filter-card">
+
+        <h4>Search and Filter Users</h4>
+
+        <form action="/admin/users" method="GET">
+
+            <div class="admin-filter-grid">
+
+                <div class="admin-form-group">
+                    <label for="search">Search by Name or Email</label>
+                    <input
+                        type="text"
+                        name="search"
+                        id="search"
+                        placeholder="Enter name or email"
+                        value="<%= search %>">
+                </div>
+
+                <div class="admin-form-group">
+                    <label for="role">Filter by Role</label>
+
+                    <select name="role" id="role">
+                        <option value="">All Roles</option>
+
+                        <option value="jobSeeker"
+                            <%= role === "jobSeeker" ? "selected" : "" %>>
+                            Job Seeker
+                        </option>
+
+                        <option value="recruiter"
+                            <%= role === "recruiter" ? "selected" : "" %>>
+                            Recruiter
+                        </option>
+
+                        <option value="admin"
+                            <%= role === "admin" ? "selected" : "" %>>
+                            Admin
+                        </option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="admin-filter-actions">
+                <button type="submit" class="admin-primary-btn">
+                    Search / Filter
+                </button>
+
+                <a href="/admin/users" class="admin-secondary-btn">
+                    Clear Filters
+                </a>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- Users List -->
+    <div class="admin-users-section">
+
+        <div class="admin-section-heading">
+            <h4>Registered Users</h4>
+        </div>
+
+        <% if (users.length === 0) { %>
+
+            <div class="admin-empty-state">
+                <div class="admin-empty-icon">👥</div>
+                <h4>No Users Found</h4>
+                <p>Try changing your search or filter criteria.</p>
+            </div>
+
+        <% } else { %>
+
+            <div class="admin-users-grid">
+
+                <% users.forEach(user => { %>
+
+                    <div class="admin-user-card">
+
+                        <div class="admin-user-header">
+                            <div>
+                                <h4><%= user.name %></h4>
+                                <p><%= user.email %></p>
+                            </div>
+
+                            <% if (user.isSuspended) { %>
+                                <span class="admin-status-badge badge-suspended">
+                                    Suspended
+                                </span>
+                            <% } else { %>
+                                <span class="admin-status-badge badge-active">
+                                    Active
+                                </span>
+                            <% } %>
+                        </div>
+
+                        <div class="admin-user-details">
+
+                            <div class="admin-user-detail">
+                                <span>Role</span>
+                                <strong><%= user.role %></strong>
+                            </div>
+
+                            <div class="admin-user-detail">
+                                <span>Account Approval</span>
+                                <strong>
+                                    <%= user.isApproved ? "Approved" : "Not Approved" %>
+                                </strong>
+                            </div>
+
+                            <div class="admin-user-detail">
+                                <span>Approval Status</span>
+                                <strong>
+                                    <% if (user.role === "recruiter") { %>
+                                        <%= user.approvalStatus %>
+                                    <% } else { %>
+                                        Not Applicable
+                                    <% } %>
+                                </strong>
+                            </div>
+
+                            <div class="admin-user-detail">
+                                <span>Registered</span>
+                                <strong><%= user.createdAt.toDateString() %></strong>
+                            </div>
+
+                        </div>
+
+                        <% if (user.role !== "admin") { %>
+
+                            <div class="admin-user-actions">
+
+                                <% if (user.isSuspended) { %>
+
+                                    <form
+                                        action="/admin/users/<%= user._id %>/reactivate"
+                                        method="POST"
+                                        onsubmit="return confirm('Are you sure you want to reactivate this user?');">
+                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                        <button type="submit" class="admin-reactivate-btn">
+                                            Reactivate User
+                                        </button>
+
+                                    </form>
+
+                                <% } else { %>
+
+                                    <form
+                                        action="/admin/users/<%= user._id %>/suspend"
+                                        method="POST"
+                                        onsubmit="return confirm('Are you sure you want to suspend this user?');">
+                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                        <button type="submit" class="admin-suspend-btn">
+                                            Suspend User
+                                        </button>
+
+                                    </form>
+
+                                <% } %>
+
+                            </div>
+
+                        <% } %>
+
+                    </div>
+
+                <% }) %>
+
+            </div>
+
+            <!-- Pagination -->
+            <div class="admin-pagination">
+
+                <% if (currentPage > 1) { %>
+                    <a href="/admin/users?page=<%= currentPage - 1 %>&search=<%= encodeURIComponent(search) %>&role=<%= encodeURIComponent(role) %>"
+                       class="admin-page-btn">
+                        ← Previous
+                    </a>
+                <% } %>
+
+                <span>
+                    Page <strong><%= currentPage %></strong>
+                    of <strong><%= totalPages %></strong>
+                </span>
+
+                <% if (currentPage < totalPages) { %>
+                    <a href="/admin/users?page=<%= currentPage + 1 %>&search=<%= encodeURIComponent(search) %>&role=<%= encodeURIComponent(role) %>"
+                       class="admin-page-btn">
+                        Next →
+                    </a>
+                <% } %>
+
+            </div>
+
+        <% } %>
+
+    </div>
+
+</div>

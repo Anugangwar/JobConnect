@@ -1,0 +1,212 @@
+
+<section class="profile-page">
+
+    <div class="profile-heading">
+        <span class="section-label">YOUR ACCOUNT</span>
+        <h1>My Profile</h1>
+        <p>Manage your personal information and professional details.</p>
+    </div>
+
+    <% if (error) { %>
+        <div class="alert alert-error">
+            <%= error %>
+        </div>
+    <% } %>
+
+    <% if (success) { %>
+        <div class="alert alert-success">
+            <%= success %>
+        </div>
+    <% } %>
+
+    <!-- Profile Information -->
+    <div class="profile-card">
+
+        <div class="profile-card-header">
+            <div class="profile-avatar">
+                <%= user.name.charAt(0).toUpperCase() %>
+            </div>
+
+            <div>
+                <h2><%= user.name %></h2>
+                <p><%= user.email %></p>
+                <span class="profile-role">Job Seeker</span>
+            </div>
+        </div>
+
+        <form action="/jobseeker/profile" method="POST">
+
+            <input
+                type="hidden"
+                name="_csrf"
+                value="<%= csrfToken %>"
+            >
+
+            <div class="profile-form-grid">
+
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" value="<%= user.name %>" disabled>
+                    <small>Name is managed through your account.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" value="<%= user.email %>" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input
+                        type="text"
+                        id="phone"
+                        name="phone"
+                        maxlength="20"
+                        value="<%= user.profile?.phone || '' %>"
+                        placeholder="Enter your phone number"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="location">Location</label>
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        maxlength="100"
+                        value="<%= user.profile?.location || '' %>"
+                        placeholder="e.g. Noida, Uttar Pradesh"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="skills">Skills</label>
+                    <input
+                        type="text"
+                        id="skills"
+                        name="skills"
+                        maxlength="500"
+                        value="<%= user.profile?.skills?.join(', ') || '' %>"
+                        placeholder="JavaScript, React, Node.js"
+                    >
+                    <small>Separate skills with commas.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="education">Education</label>
+                    <input
+                        type="text"
+                        id="education"
+                        name="education"
+                        maxlength="150"
+                        value="<%= user.profile?.education || '' %>"
+                        placeholder="e.g. B.Tech in Computer Science"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="experience">Experience</label>
+                    <input
+                        type="text"
+                        id="experience"
+                        name="experience"
+                        maxlength="100"
+                        value="<%= user.profile?.experience || '' %>"
+                        placeholder="e.g. Fresher or 2 years"
+                    >
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="about">About Me</label>
+                    <textarea
+                        id="about"
+                        name="about"
+                        rows="5"
+                        maxlength="1000"
+                        placeholder="Write a short professional introduction..."
+                    ><%= user.profile?.about || '' %></textarea>
+                </div>
+
+            </div>
+
+            <div class="profile-form-actions">
+                <button type="submit" class="btn">
+                    Save Profile
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+
+<!-- Resume Management -->
+<div class="profile-section">
+    <h2>Resume Management</h2>
+
+    <% if (user.resume && user.resume.filename) { %>
+        <div class="resume-info">
+            <p>
+                <strong>Uploaded File:</strong>
+                <%= user.resume.originalName %>
+            </p>
+
+            <p>
+                <strong>Uploaded On:</strong>
+                <%= new Date(user.resume.uploadedAt).toLocaleDateString() %>
+            </p>
+
+            <a href="/jobseeker/resume/view" target="_blank" class="btn">
+                View Resume
+            </a>
+
+            <form
+                action="/jobseeker/resume/delete"
+                method="POST"
+                onsubmit="return confirm('Are you sure you want to delete your resume?');"
+            >
+                <input
+                    type="hidden"
+                    name="_csrf"
+                    value="<%= csrfToken %>"
+                >
+
+                <button type="submit" class="btn btn-danger">
+                    Delete Resume
+                </button>
+            </form>
+        </div>
+    <% } else { %>
+        <p>No resume uploaded yet.</p>
+    <% } %>
+
+    <form
+        action="/jobseeker/resume/upload"
+        method="POST"
+        enctype="multipart/form-data"
+    >
+        <input
+            type="hidden"
+            name="_csrf"
+            value="<%= csrfToken %>"
+        >
+
+        <label for="resume">Choose Resume (PDF, max 5 MB)</label>
+
+        <input
+            type="file"
+            id="resume"
+            name="resume"
+            accept=".pdf,application/pdf"
+            required
+        >
+
+        <button type="submit" class="btn">
+            <%= user.resume && user.resume.filename
+                ? "Replace Resume"
+                : "Upload Resume" %>
+        </button>
+    </form>
+</div>
+
+</section>

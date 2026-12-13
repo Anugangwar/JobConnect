@@ -1,0 +1,101 @@
+<section class="saved-jobs-page">
+
+    <div class="saved-jobs-heading">
+        <span class="section-label">YOUR CAREER SHORTLIST</span>
+        <h1>Saved Jobs</h1>
+        <p>Keep track of opportunities you're interested in.</p>
+    </div>
+
+    <% if (savedJobs.length > 0) { %>
+
+        <div class="saved-jobs-grid">
+
+            <% savedJobs.forEach(job => { %>
+
+                <% if (job) { %>
+
+                    <div class="saved-job-card">
+
+                        <div class="saved-job-header">
+                            <span class="job-status <%= job.status === 'open' ? 'open' : 'closed' %>">
+                                <%= job.status %>
+                            </span>
+                        </div>
+
+                        <h2><%= job.title %></h2>
+
+                        <p class="saved-job-company">
+                            <%= job.company %>
+                        </p>
+
+                        <div class="saved-job-meta">
+                            <span>📍 <%= job.location %></span>
+                            <span>💼 <%= job.employmentType %></span>
+                        </div>
+
+                        <div class="saved-job-actions">
+
+                            <% if (job.status === "open") { %>
+                                <a
+                                    href="/jobs/<%= job._id %>"
+                                    class="btn"
+                                >
+                                    View Job
+                                </a>
+                            <% } else { %>
+                                <span class="closed-job-message">
+                                    This job is closed
+                                </span>
+                            <% } %>
+
+                            <form
+                                action="/saved-jobs/<%= job._id %>/delete"
+                                method="POST"
+                                onsubmit="return confirm('Remove this job from your saved jobs?');"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="_csrf"
+                                    value="<%= csrfToken %>"
+                                >
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-danger"
+                                >
+                                    Remove
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                <% } %>
+
+            <% }); %>
+
+        </div>
+
+    <% } else { %>
+
+        <div class="saved-jobs-empty">
+
+            <div class="empty-icon">🔖</div>
+
+            <h2>No Saved Jobs Yet</h2>
+
+            <p>
+                You haven't saved any jobs. Explore available opportunities
+                and save the ones that interest you.
+            </p>
+
+            <a href="/jobs" class="btn">
+                Explore Jobs
+            </a>
+
+        </div>
+
+    <% } %>
+
+</section>

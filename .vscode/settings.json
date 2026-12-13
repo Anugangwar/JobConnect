@@ -1,0 +1,9 @@
+{
+    "files.trimTrailingWhitespace": true,
+    "terminal.integrated.suggest.insertTrailingSpace": false,
+    "scm.diffDecorationsIgnoreTrimWhitespace": "false",
+    "editor.smartSelect.selectLeadingAndTrailingWhitespace": false,
+    "editor.trimAutoWhitespace": false,
+    "diffEditor.ignoreTrimWhitespace": false,
+    "files.trimTrailingWhitespaceInRegexAndStrings": false
+}

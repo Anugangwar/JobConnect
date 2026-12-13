@@ -1,0 +1,96 @@
+
+<section class="my-jobs-page">
+
+    <!-- Page Heading -->
+    <div class="my-jobs-heading">
+        <span class="section-label">RECRUITER DASHBOARD</span>
+        <h1>My Posted Jobs</h1>
+        <p>Manage your job postings and keep track of your opportunities.</p>
+
+        <a href="/recruiter/jobs/create" class="btn btn-primary post-new-job-btn">
+            + Post a New Job
+        </a>
+    </div>
+
+
+    <!-- Empty State -->
+    <% if (jobs.length === 0) { %>
+
+        <div class="my-jobs-empty">
+            <div class="empty-applications-icon">💼</div>
+            <h3>No Jobs Posted Yet</h3>
+            <p>You haven't posted any jobs yet. Create your first job posting to start receiving applications.</p>
+
+            <a href="/recruiter/jobs/create" class="btn btn-primary">
+                Post Your First Job
+            </a>
+        </div>
+
+    <% } else { %>
+
+
+        <!-- Job Listings -->
+        <div class="my-jobs-list">
+
+            <% jobs.forEach(job => { %>
+
+                <article class="my-job-card">
+
+                    <div class="my-job-header">
+
+                        <div>
+                            <h3><%= job.title %></h3>
+                            <p class="my-job-company">
+                                <%= job.company %>
+                            </p>
+                        </div>
+
+                        <span class="my-job-status <%= job.status === 'open' ? 'my-job-open' : 'my-job-closed' %>">
+                            <%= job.status === "open" ? "Open" : "Closed" %>
+                        </span>
+
+                    </div>
+
+
+                    <!-- Job Information -->
+                    <div class="my-job-information">
+
+                        <span>📍 <%= job.location %></span>
+
+                    </div>
+
+
+                    <!-- Job Actions -->
+                    <div class="my-job-actions">
+
+                        <a
+                            href="/recruiter/jobs/<%= job._id %>/edit"
+                            class="edit-job-btn">
+                            Edit Job
+                        </a>
+
+                        <form
+                            action="/recruiter/jobs/<%= job._id %>"
+                            method="POST"
+                            onsubmit="return confirm('Are you sure you want to delete this job?');">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                            <input type="hidden" name="_method" value="DELETE">
+
+                            <button type="submit" class="delete-job-btn">
+                                Delete Job
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </article>
+
+            <% }) %>
+
+        </div>
+
+    <% } %>
+
+</section>

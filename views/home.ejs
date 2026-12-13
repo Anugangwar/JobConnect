@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title><%= title %></title>
+
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+
+            <span class="hero-badge">
+                Your next opportunity starts here
+            </span>
+
+            <h1>
+                Find a Job That
+                <span>Matches Your Ambition</span>
+            </h1>
+
+            <p>
+                Discover exciting career opportunities, connect with
+                great companies, and take the next step in your career.
+            </p>
+
+            <!-- Job Search -->
+            <form action="/jobs" method="GET" class="hero-search">
+
+                <div class="search-field">
+                    <label for="search">Job title</label>
+                    <input
+                        type="text"
+                        name="search"
+                        id="search"
+                        placeholder="e.g. Web Developer">
+                </div>
+
+                <div class="search-field">
+                    <label for="location">Location</label>
+                    <input
+                        type="text"
+                        name="location"
+                        id="location"
+                        placeholder="e.g. Delhi">
+                </div>
+
+                <button type="submit" class="btn">
+                    Search Jobs
+                </button>
+
+            </form>
+
+            <a href="/jobs" class="hero-explore">
+                Explore all jobs →
+            </a>
+
+        </div>
+    </section>
+
+
+    <!-- Features Section -->
+    <section class="features">
+
+        <div class="section-heading">
+            <span>WHY JOBCONNECT?</span>
+            <h2>Everything You Need to Build Your Career</h2>
+            <p>
+                We make finding your next opportunity simpler and easier.
+            </p>
+        </div>
+
+        <div class="feature-container">
+
+            <div class="feature-card">
+                <div class="feature-icon">🔍</div>
+                <h3>Discover Opportunities</h3>
+                <p>
+                    Explore job opportunities across different industries
+                    and find roles that match your skills.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📄</div>
+                <h3>Easy Applications</h3>
+                <p>
+                    Apply for your favorite jobs and keep track of
+                    your applications in one place.
+                </p>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🚀</div>
+                <h3>Grow Your Career</h3>
+                <p>
+                    Connect with employers and discover opportunities
+                    to move your career forward.
+                </p>
+            </div>
+
+        </div>
+    </section>
+
+</body>
+</html>

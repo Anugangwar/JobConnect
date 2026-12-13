@@ -1,0 +1,170 @@
+
+<section class="create-job-page">
+
+    <div class="create-job-container">
+
+        <!-- Page Heading -->
+        <div class="create-job-heading">
+            <span class="section-label">RECRUITER DASHBOARD</span>
+            <h1>Post a New Job</h1>
+            <p>Find the right candidate for your company.</p>
+        </div>
+
+
+        <!-- Error Message -->
+        <% if (typeof error !== "undefined" && error) { %>
+            <div class="create-job-error">
+                <%= error %>
+            </div>
+        <% } %>
+
+
+        <!-- Create Job Form -->
+        <form action="/recruiter/jobs" method="POST" class="create-job-form" novalidate>
+
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <div class="create-job-section">
+                <h3>Basic Information</h3>
+                <p>Enter the basic details about this job opportunity.</p>
+
+                <div class="create-job-field">
+                    <label for="title">Job Title</label>
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        placeholder="e.g. Frontend Developer"
+                        required>
+                </div>
+
+                <div class="create-job-field">
+                    <label for="company">Company Name</label>
+                    <input
+                        type="text"
+                        id="company"
+                        name="company"
+                        placeholder="Enter company name"
+                        required>
+                </div>
+
+                <div class="create-job-field">
+                    <label for="location">Location</label>
+                    <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        placeholder="e.g. Noida"
+                        required>
+                </div>
+
+                <div class="create-job-field">
+                    <label for="description">Job Description</label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="6"
+                        placeholder="Describe the job responsibilities and requirements..."
+                        required></textarea>
+                </div>
+            </div>
+
+
+            <div class="create-job-section">
+                <h3>Job Requirements</h3>
+                <p>Specify the employment type and experience required.</p>
+
+                <div class="create-job-grid">
+
+                    <div class="create-job-field">
+                        <label for="employmentType">Employment Type</label>
+
+                        <select id="employmentType" name="employmentType" required>
+                            <option value="">Select employment type</option>
+                            <option value="full-time">Full-time</option>
+                            <option value="part-time">Part-time</option>
+                            <option value="internship">Internship</option>
+                            <option value="contract">Contract</option>
+                        </select>
+                    </div>
+
+                    <div class="create-job-field">
+                        <label for="experienceLevel">Experience Level</label>
+
+                        <select id="experienceLevel" name="experienceLevel" required>
+                            <option value="">Select experience</option>
+                            <option value="fresher">Fresher</option>
+                            <option value="1-3 years">1-3 years</option>
+                            <option value="3-5 years">3-5 years</option>
+                            <option value="5+ years">5+ years</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="create-job-field">
+                    <label for="skills">Required Skills</label>
+                    <input
+                        type="text"
+                        id="skills"
+                        name="skills"
+                        placeholder="HTML, CSS, JavaScript, React">
+                    <small>Separate skills using commas.</small>
+                </div>
+            </div>
+
+
+            <div class="create-job-section">
+                <h3>Salary and Application Details</h3>
+                <p>Provide compensation information and the application deadline.</p>
+
+                <div class="create-job-grid">
+
+                    <div class="create-job-field">
+                        <label for="salaryMin">Minimum Salary (₹ per year)</label>
+                        <input
+                            type="number"
+                            id="salaryMin"
+                            name="salaryMin"
+                            min="0"
+                            placeholder="e.g. 300000">
+                    </div>
+
+                    <div class="create-job-field">
+                        <label for="salaryMax">Maximum Salary (₹ per year)</label>
+                        <input
+                            type="number"
+                            id="salaryMax"
+                            name="salaryMax"
+                            min="0"
+                            placeholder="e.g. 600000">
+                    </div>
+
+                </div>
+
+                <div class="create-job-field">
+                    <label for="applicationDeadline">Application Deadline</label>
+                    <input
+                        type="date"
+                        id="applicationDeadline"
+                        name="applicationDeadline">
+                </div>
+            </div>
+
+
+            <!-- Submit Button -->
+            <div class="create-job-actions">
+                <a href="/recruiter/jobs" class="cancel-job-btn">
+                    Cancel
+                </a>
+
+                <button type="submit" class="publish-job-btn">
+                    Publish Job
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+</section>

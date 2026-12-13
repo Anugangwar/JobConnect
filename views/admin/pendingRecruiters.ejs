@@ -1,0 +1,85 @@
+<div class="admin-pending-page">
+
+    <div class="admin-page-header">
+        <div>
+            <span class="admin-page-label">ADMINISTRATION</span>
+            <h2>Pending Recruiter Approvals</h2>
+            <p>Review and manage recruiter registration requests.</p>
+        </div>
+    </div>
+
+    <div class="admin-pending-section">
+
+        <% if (recruiters.length === 0) { %>
+
+            <div class="admin-empty-state">
+                <h3>No Pending Recruiters</h3>
+                <p>There are currently no recruiter accounts waiting for approval.</p>
+            </div>
+
+        <% } else { %>
+
+            <div class="admin-pending-grid">
+
+                <% recruiters.forEach(recruiter => { %>
+
+                    <div class="admin-pending-card">
+
+                        <div class="admin-pending-header">
+                            <div>
+                                <h3><%= recruiter.name %></h3>
+                                <p><%= recruiter.email %></p>
+                            </div>
+
+                            <span class="admin-status-badge pending">
+                                Pending Approval
+                            </span>
+                        </div>
+
+                        <div class="admin-pending-details">
+                            <div class="admin-pending-detail">
+                                <span>Registered On</span>
+                                <strong>
+                                    <%= recruiter.createdAt.toDateString() %>
+                                </strong>
+                            </div>
+                        </div>
+
+                        <div class="admin-pending-actions">
+
+                            <form
+                                action="/admin/recruiters/<%= recruiter._id %>/approve"
+                                method="POST"
+                                onsubmit="return confirm('Are you sure you want to approve this recruiter?');">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                <button type="submit" class="admin-approve-btn">
+                                    Approve
+                                </button>
+                            </form>
+
+                            <form
+                                action="/admin/recruiters/<%= recruiter._id %>/reject"
+                                method="POST"
+                                onsubmit="return confirm('Are you sure you want to reject this recruiter?');">
+
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                <button type="submit" class="admin-reject-btn">
+                                    Reject
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                <% }) %>
+
+            </div>
+
+        <% } %>
+
+    </div>
+
+</div>

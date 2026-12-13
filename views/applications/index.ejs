@@ -1,0 +1,92 @@
+
+<section class="applications-page">
+
+    <div class="applications-heading">
+        <span class="section-label">JOB SEEKER DASHBOARD</span>
+        <h1>My Applications</h1>
+        <p>Track the progress of your job applications in one place.</p>
+    </div>
+
+    <% if (applications.length === 0) { %>
+
+        <div class="applications-empty">
+            <div class="empty-applications-icon">📄</div>
+            <h3>No Applications Yet</h3>
+            <p>You haven't applied for any jobs yet. Explore available opportunities and take the next step in your career.</p>
+            <a href="/jobs" class="btn">Explore Jobs</a>
+        </div>
+
+    <% } else { %>
+
+        <div class="applications-list">
+
+            <% applications.forEach(application => { %>
+
+                <div class="application-card">
+
+                    <% if (application.job) { %>
+
+                        <div class="application-card-header">
+                            <div>
+                                <h3><%= application.job.title %></h3>
+
+                                <p class="application-company">
+                                    <%= application.job.company %>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="application-details">
+                            <span>📍 <%= application.job.location %></span>
+                        </div>
+
+                    <% } else { %>
+
+                        <h3>Job No Longer Available</h3>
+                        <p class="application-company">
+                            This job is no longer available.
+                        </p>
+
+                    <% } %>
+
+                    <div class="application-card-footer">
+
+    <div class="application-status-info">
+        <span class="application-status-label">
+            Application Status
+        </span>
+
+        <span class="application-status-badge status-<%= application.status %>">
+            <%= application.status.charAt(0).toUpperCase() + application.status.slice(1) %>
+        </span>
+    </div>
+
+    <% if (application.status === "pending") { %>
+
+        <form
+            action="/applications/<%= application._id %>/withdraw"
+            method="POST"
+            class="withdraw-application-form"
+            onsubmit="return confirm('Are you sure you want to withdraw this application?');">
+
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <button type="submit" class="withdraw-application-btn">
+                Withdraw Application
+            </button>
+
+        </form>
+
+    <% } %>
+
+</div>
+
+                </div>
+
+            <% }) %>
+
+        </div>
+
+    <% } %>
+
+</section>

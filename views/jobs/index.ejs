@@ -1,0 +1,250 @@
+
+<section class="jobs-page">
+
+    <!-- Page Heading -->
+    <div class="jobs-heading">
+        <span class="section-label">CAREER OPPORTUNITIES</span>
+        <h1>Find Your Next Opportunity</h1>
+        <p>Explore jobs and discover opportunities that match your career goals.</p>
+    </div>
+
+
+    <!-- Search and Filters -->
+    <div class="job-search-panel">
+
+        <form action="/jobs" method="GET" class="job-search-form">
+
+            <div class="job-search-field">
+                <label for="search">Job Title</label>
+                <input
+                    type="text"
+                    name="search"
+                    id="search"
+                    placeholder="Search job title..."
+                    value="<%= search || '' %>">
+            </div>
+
+            <div class="job-search-field">
+                <label for="location">Location</label>
+                <input
+                    type="text"
+                    name="location"
+                    id="location"
+                    placeholder="Enter location..."
+                    value="<%= location || '' %>">
+            </div>
+
+            <div class="job-search-field">
+                <label for="employmentType">Employment Type</label>
+
+                <select name="employmentType" id="employmentType">
+
+                    <option value="">All Types</option>
+
+<option value="full-time"
+    <%= employmentType === "full-time" ? "selected" : "" %>>
+    Full-time
+</option>
+
+<option value="part-time"
+    <%= employmentType === "part-time" ? "selected" : "" %>>
+    Part-time
+</option>
+
+<option value="internship"
+    <%= employmentType === "internship" ? "selected" : "" %>>
+    Internship
+</option>
+
+<option value="contract"
+    <%= employmentType === "contract" ? "selected" : "" %>>
+    Contract
+</option>
+
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary search-jobs-btn">
+                Search Jobs
+            </button>
+
+            <a href="/jobs" class="clear-filters-link">
+                Clear Filters
+            </a>
+
+        </form>
+
+    </div>
+
+
+    <!-- Job Listings -->
+    <div class="job-listings-heading">
+        <h2>Available Jobs</h2>
+        <p>Explore the latest opportunities.</p>
+    </div>
+
+
+    <% if (jobs.length === 0) { %>
+
+        <div class="empty-jobs">
+            <div class="empty-jobs-icon">🔍</div>
+            <h3>No Jobs Found</h3>
+            <p>Try changing your search or filters to find more opportunities.</p>
+            <a href="/jobs" class="btn btn-primary">View All Jobs</a>
+        </div>
+
+    <% } else { %>
+
+        <div class="job-listings">
+
+            <% jobs.forEach(job => { %>
+
+                <article class="job-card">
+
+                    <div class="job-card-header">
+
+                        <div>
+                            <h3>
+                                <a href="/jobs/<%= job._id %>" class="job-title-link">
+                                   <%= job.title %>
+                               </a>
+                            </h3>
+                            <p class="job-company"><%= job.company %></p>
+                        </div>
+
+                        <span class="job-type-badge">
+                            <%= job.employmentType %>
+                        </span>
+
+                    </div>
+
+                    <div class="job-meta">
+
+                        <span>📍 <%= job.location %></span>
+
+                        <span>💼 <%= job.experienceLevel %></span>
+
+                    </div>
+
+                    <div class="job-description">
+                        <p><%= job.description %></p>
+                    </div>
+
+
+<!-- Job Actions -->
+<div class="job-card-actions">
+
+    <form action="/jobs/<%= job._id %>/apply" method="POST">
+        <input
+            type="hidden"
+            name="_csrf"
+            value="<%= csrfToken %>"
+        >
+
+        <button type="submit" class="btn btn-primary">
+            Apply Now
+        </button>
+    </form>
+
+    <% if (user && user.role === "jobSeeker") { %>
+
+        <form
+            action="/jobs/<%= job._id %>/save"
+            method="POST"
+        >
+            <input
+                type="hidden"
+                name="_csrf"
+                value="<%= csrfToken %>"
+            >
+
+            <button type="submit" class="btn btn-save-job">
+                <i class="fa-regular fa-bookmark"></i>
+                Save Job
+            </button>
+        </form>
+
+    <% } %>
+
+</div>
+
+
+                    <!-- Report Job -->
+                    <% if (user && user.role === "jobSeeker") { %>
+
+                        <div class="report-job-section">
+
+                            <details>
+                                <summary>Report this job</summary>
+
+                                <form
+                                    action="/jobs/<%= job._id %>/report"
+                                    method="POST"
+                                    class="report-job-form" novalidate>
+
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                                    <label for="reason-<%= job._id %>">
+                                        Why are you reporting this job?
+                                    </label>
+
+                                    <textarea
+                                        name="reason"
+                                        id="reason-<%= job._id %>"
+                                        rows="3"
+
+                                        placeholder="Explain why this job seems suspicious..."></textarea>
+
+                                    <button type="submit" class="btn btn-danger">
+                                        Submit Report
+                                    </button>
+
+                                </form>
+
+                            </details>
+
+                        </div>
+
+                    <% } %>
+
+                </article>
+
+            <% }) %>
+
+        </div>
+
+    <% } %>
+
+
+    <!-- Pagination -->
+    <% if (totalPages > 1) { %>
+
+        <div class="job-pagination">
+
+            <% if (page > 1) { %>
+
+                <a href="/jobs?page=<%= page - 1 %>&search=<%= encodeURIComponent(search || '') %>&location=<%= encodeURIComponent(location || '') %>&employmentType=<%= encodeURIComponent(employmentType || '') %>"
+                   class="pagination-btn">
+                    ← Previous
+                </a>
+
+            <% } %>
+
+            <span class="pagination-info">
+                Page <%= page %> of <%= totalPages %>
+            </span>
+
+            <% if (page < totalPages) { %>
+
+                <a href="/jobs?page=<%= page + 1 %>&search=<%= encodeURIComponent(search || '') %>&location=<%= encodeURIComponent(location || '') %>&employmentType=<%= encodeURIComponent(employmentType || '') %>"
+                   class="pagination-btn">
+                    Next →
+                </a>
+
+            <% } %>
+
+        </div>
+
+    <% } %>
+
+</section>
