@@ -4555,6 +4555,7 @@ body {
 
 .company-profile-page .error-message p {
     margin: 5px 0;
+    color: #b91c1c;
 }
 
 @media (max-width: 600px) {
@@ -5259,4 +5260,9 @@ body {
     color: #dc2626;
     font-size: 12px;
     font-weight: 600;
+}
+
+
+p.error-message {
+    color: #b91c1c;
 }
